@@ -93,6 +93,52 @@ describe('Communicator API calls', function () {
       const stored = await Communicator.findById(res.body.id).lean();
       stored.email.should.equal(user.email);
     });
+
+    it('it should create a communicator when the user has none', async function () {
+      const beforeCount = await Communicator.countDocuments({
+        email: user.email,
+      });
+
+      const res = await request(server)
+        .post('/communicator')
+        .set('Authorization', `Bearer ${user.token}`)
+        .set('Accept', 'application/json')
+        .send(helper.communicatorData)
+        .expect('Content-Type', /json/)
+        .expect(200);
+
+      const afterCount = await Communicator.countDocuments({
+        email: user.email,
+      });
+      afterCount.should.equal(beforeCount + 1);
+      res.body.id.should.be.a('string');
+    });
+
+    it('it should return the existing communicator instead of creating another', async function () {
+      const first = await request(server)
+        .post('/communicator')
+        .set('Authorization', `Bearer ${user.token}`)
+        .set('Accept', 'application/json')
+        .send(helper.communicatorData)
+        .expect(200);
+
+      const countAfterFirst = await Communicator.countDocuments({
+        email: user.email,
+      });
+
+      const second = await request(server)
+        .post('/communicator')
+        .set('Authorization', `Bearer ${user.token}`)
+        .set('Accept', 'application/json')
+        .send(helper.communicatorData)
+        .expect(200);
+
+      second.body.id.should.equal(first.body.id);
+      const countAfterSecond = await Communicator.countDocuments({
+        email: user.email,
+      });
+      countAfterSecond.should.equal(countAfterFirst);
+    });
   });
 
   describe('get /communicator', function () {
