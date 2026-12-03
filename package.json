@@ -71,12 +71,14 @@
     "nodemailer-mock": "^1.5.12",
     "nodemon": "^1.19.4",
     "prettier": "^1.19.1",
-    "supertest": "^7.2.2"
+    "supertest": "^7.2.2",
+    "typescript": "^4.9.5"
   },
   "scripts": {
     "dev": "nodemon app.js",
     "start": "node app.js",
     "test": "NODE_ENV=test mocha ./test/controllers --exit",
+    "typecheck": "tsc --noEmit",
     "precommit": "lint-staged"
   },
   "lint-staged": {
