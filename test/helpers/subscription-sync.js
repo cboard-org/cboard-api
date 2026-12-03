@@ -3,7 +3,11 @@ process.env.NODE_ENV = 'test';
 const chai = require('chai');
 chai.should();
 
-const { listAllPlaySubscriptions } = require('../../api/controllers/subscription');
+const {
+  listAllPlaySubscriptions,
+  isSubscriptionInRemoteSet,
+  mapRemoteSubscr
+} = require('../../api/controllers/subscription');
 
 function playSubscription(productId) {
   return {
@@ -50,5 +54,23 @@ describe('subscription synchronize helpers', function () {
       'remote-page-1',
       'remote-page-2'
     ]);
+  });
+
+  it('keeps a local subscription that only appears on a later remote page', function () {
+    const remoteSubscrs = [
+      playSubscription('only-on-first-page'),
+      playSubscription('only-on-second-page')
+    ];
+    const paypalPlans = [];
+
+    isSubscriptionInRemoteSet(
+      'only-on-second-page',
+      remoteSubscrs,
+      paypalPlans
+    ).should.equal(true);
+
+    mapRemoteSubscr(remoteSubscrs[1], paypalPlans).subscriptionId.should.equal(
+      'only-on-second-page'
+    );
   });
 });

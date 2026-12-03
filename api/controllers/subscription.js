@@ -1,5 +1,5 @@
 const Subscription = require('../models/Subscription');
-const { paginatedResponse } = require('../helpers/response');
+const { paginatedResponse, fetchAllPaginated } = require('../helpers/response');
 const { gapiAuth } = require('../helpers/auth');
 const { getORQuery } = require('../helpers/query');
 const PayPal = require('../helpers/paypal');
@@ -154,21 +154,17 @@ async function syncSubscriptions(req, res) {
     const { search = '' } = req.query;
     const searchFields = ['name'];
     const query = search && search.length ? getORQuery(searchFields, search, true) : {};
-    const localSubscrs = await paginatedResponse(Subscription, { query }, req.query);
+    const localSubscrs = await fetchAllPaginated(Subscription, { query }, req.query);
     // check the local subscription against remote 
     for (const localSubscr of localSubscrs.data) {
       try {
         const id = localSubscr.subscriptionId;
-        let found = false;
-        
-        for (const remoteSubscr of remoteSubscrs) {
-          const mappedRemoteSubscr = mapRemoteSubscr(remoteSubscr, paypalPlans.plans);
-          if (id == mappedRemoteSubscr.subscriptionId) {
-            found = true;
-            break;
-          }
-        }
-        
+        const found = isSubscriptionInRemoteSet(
+          id,
+          remoteSubscrs,
+          paypalPlans.plans
+        );
+
         if (!found) {
           const deletedSubscr = await Subscription.findOneAndDelete({ subscriptionId: id });
           if (deletedSubscr) {
@@ -180,7 +176,8 @@ async function syncSubscriptions(req, res) {
       }
     }
 
-    return res.status(200).json(localSubscrs);
+    const synchronized = await fetchAllPaginated(Subscription, { query }, req.query);
+    return res.status(200).json(synchronized);
   } catch (err) {
     console.log(err.message);
     return res.status(500).json({
@@ -202,6 +199,13 @@ async function listAllPlaySubscriptions(playConsole, params) {
     pageToken = remoteData.data.nextPageToken;
   } while (pageToken);
   return subscriptions;
+}
+
+function isSubscriptionInRemoteSet(subscriptionId, remoteSubscrs, paypalPlans) {
+  return remoteSubscrs.some((remoteSubscr) => {
+    const mappedRemoteSubscr = mapRemoteSubscr(remoteSubscr, paypalPlans);
+    return subscriptionId == mappedRemoteSubscr.subscriptionId;
+  });
 }
 
 function mapRemoteSubscr(subscription, paypalPlans) {
@@ -242,6 +246,8 @@ function getPlans(basePlans, paypalPlans) {
 }
 
 module.exports.listAllPlaySubscriptions = listAllPlaySubscriptions;
+module.exports.isSubscriptionInRemoteSet = isSubscriptionInRemoteSet;
+module.exports.mapRemoteSubscr = mapRemoteSubscr;
 
 async function listSubscriptions(req, res) {
   const { search = '' } = req.query;
