@@ -50,6 +50,42 @@ const paginatedResponse = async (
   };
 };
 
+const fetchAllPaginated = async (
+  model,
+  { query = {}, populate = [] } = {},
+  requestQuery = {}
+) => {
+  const batchLimit = 100;
+  let page = 1;
+  let allData = [];
+  let lastResponse = null;
+
+  while (true) {
+    lastResponse = await paginatedResponse(
+      model,
+      { query, populate },
+      { ...requestQuery, page, limit: batchLimit }
+    );
+    allData = allData.concat(lastResponse.data);
+    if (
+      lastResponse.data.length === 0 ||
+      allData.length >= lastResponse.total
+    ) {
+      break;
+    }
+    page += 1;
+  }
+
+  return {
+    ...lastResponse,
+    data: allData,
+    page: 1,
+    limit: allData.length,
+    total: lastResponse.total
+  };
+};
+
 module.exports = {
-  paginatedResponse
+  paginatedResponse,
+  fetchAllPaginated
 };
