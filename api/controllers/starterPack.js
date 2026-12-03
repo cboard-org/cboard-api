@@ -9,6 +9,10 @@
  */
 
 /**
+ * @typedef {StarterPackSummary & { boards: unknown[] }} StarterPackWithBoards
+ */
+
+/**
  * @typedef {Object} SummaryQuery
  * @property {(fields: string) => SummaryQuery} select
  * @property {(order: { key: number }) => SummaryQuery} sort
@@ -16,8 +20,15 @@
  */
 
 /**
+ * @typedef {Object} DetailQuery
+ * @property {(fields: string) => DetailQuery} select
+ * @property {() => Promise<StarterPackWithBoards | null>} lean
+ */
+
+/**
  * @typedef {Object} StarterPackModel
  * @property {() => SummaryQuery} find
+ * @property {(filter: { key: string }) => DetailQuery} findOne
  */
 
 /**
@@ -59,6 +70,27 @@ const listStarterPacks = async (req, res) => {
   return res.status(200).json(packs.map(toSummary));
 };
 
+/**
+ * @param {StarterPackRequest} req
+ * @param {StarterPackResponse} res
+ */
+const getStarterPack = async (req, res) => {
+  const key = req.swagger.params.key.value;
+  const pack = await StarterPack.findOne({ key })
+    .select(`${SUMMARY_FIELDS} boards`)
+    .lean();
+  if (!pack) {
+    return res.status(404).json({
+      message: `Starter pack does not exist. Key: ${key}`
+    });
+  }
+  return res.status(200).json({
+    ...toSummary(pack),
+    boards: pack.boards
+  });
+};
+
 module.exports = {
-  listStarterPacks
+  listStarterPacks,
+  getStarterPack
 };

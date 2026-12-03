@@ -660,6 +660,29 @@ paths:
           description: Error
           schema:
             $ref: "#/definitions/ErrorResponse"
+  /starter-pack/{key}:
+    x-swagger-router-controller: starterPack
+    get:
+      operationId: getStarterPack
+      description: Returns one starter pack, including its boards.
+      parameters:
+        - name: key
+          type: string
+          in: path
+          required: true
+      responses:
+        "200":
+          description: Success
+          schema:
+            $ref: "#/definitions/StarterPack"
+        "404":
+          description: Unknown starter pack
+          schema:
+            $ref: "#/definitions/ErrorResponse"
+        default:
+          description: Error
+          schema:
+            $ref: "#/definitions/ErrorResponse"
   /me:
     x-swagger-router-controller: user
     get:
@@ -1709,6 +1732,29 @@ definitions:
         type: string
       rootBoardId:
         type: string
+  StarterPack:
+    type: object
+    additionalProperties: false
+    required:
+      - key
+      - version
+      - label
+      - rootBoardId
+      - boards
+    properties:
+      key:
+        type: string
+      version:
+        type: integer
+      label:
+        type: string
+      rootBoardId:
+        type: string
+      boards:
+        type: array
+        items:
+          type: object
+          additionalProperties: true
   User:
     type: object
     required:
