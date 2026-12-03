@@ -644,6 +644,22 @@ paths:
           description: Error
           schema:
             $ref: "#/definitions/ErrorResponse"
+  /starter-pack:
+    x-swagger-router-controller: starterPack
+    get:
+      operationId: listStarterPacks
+      description: Returns starter packs without their boards or tiles.
+      responses:
+        "200":
+          description: Success
+          schema:
+            type: array
+            items:
+              $ref: "#/definitions/StarterPackSummary"
+        default:
+          description: Error
+          schema:
+            $ref: "#/definitions/ErrorResponse"
   /me:
     x-swagger-router-controller: user
     get:
@@ -1675,6 +1691,23 @@ definitions:
       skin:
         type: string
       hair:
+        type: string
+  StarterPackSummary:
+    type: object
+    additionalProperties: false
+    required:
+      - key
+      - version
+      - label
+      - rootBoardId
+    properties:
+      key:
+        type: string
+      version:
+        type: integer
+      label:
+        type: string
+      rootBoardId:
         type: string
   User:
     type: object
