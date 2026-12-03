@@ -124,9 +124,7 @@ async function syncSubscriptions(req, res) {
     console.log(err.message);
   }
   try {
-    // get subscriptions from Google API
-    const remoteData = await playConsole.monetization.subscriptions.list(params);
-    const remoteSubscrs = remoteData.data.subscriptions;
+    const remoteSubscrs = await listAllPlaySubscriptions(playConsole, params);
     
     // loop remote subscriptions
     for (const subscription of remoteSubscrs) {
@@ -192,6 +190,20 @@ async function syncSubscriptions(req, res) {
   }
 }
 
+async function listAllPlaySubscriptions(playConsole, params) {
+  const subscriptions = [];
+  let pageToken;
+  do {
+    const remoteData = await playConsole.monetization.subscriptions.list({
+      ...params,
+      pageToken
+    });
+    subscriptions.push(...(remoteData.data.subscriptions || []));
+    pageToken = remoteData.data.nextPageToken;
+  } while (pageToken);
+  return subscriptions;
+}
+
 function mapRemoteSubscr(subscription, paypalPlans) {
   const subscr = {
     subscriptionId: subscription.productId,
@@ -228,6 +240,8 @@ function getPlans(basePlans, paypalPlans) {
   });
   return plans;
 }
+
+module.exports.listAllPlaySubscriptions = listAllPlaySubscriptions;
 
 async function listSubscriptions(req, res) {
   const { search = '' } = req.query;
