@@ -139,7 +139,7 @@ jobs:
             AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBK9FTOTcgK0KgvdqdUhPLfvnDhzbViGnvtaXWg1XKgq2LEzgUTaHwyDsV5lZ3NnXimwptzF6GvO3u1ySlR2C19s=' >> ~/.ssh/known_hosts
             ssh $SSH_USERNAME@$SSH_SERVER 'bash -ic \
             "docker image prune -f && \
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock cboard/cboard-bootstrap pull && \
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock --mount type=bind,src=$HOME/.docker/config.json,dst=/root/.docker/config.json,readonly cboard/cboard-bootstrap pull && \
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock cboard/cboard-bootstrap stop cboard-api && \
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock cboard/cboard-bootstrap kill cboard-api && \
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock --env-file /home/sharedFolder/env.qa.cboard-api   cboard/cboard-bootstrap up -d --no-deps cboard-api && \
