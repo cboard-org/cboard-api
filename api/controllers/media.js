@@ -13,7 +13,8 @@ async function uploadMedia(req, res) {
     const uploadedFile = req.files.file[0];
     const [file, fileUrl] = await createBlockBlobFromText(
       BLOB_CONTAINER_NAME,
-      uploadedFile.originalname,
+      // multer 2 decodes filenames as latin1; browsers send them as UTF-8.
+      Buffer.from(uploadedFile.originalname, 'latin1').toString('utf8'),
       uploadedFile
     );
     url = fileUrl;

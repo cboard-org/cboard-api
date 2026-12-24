@@ -72,5 +72,19 @@ describe('media API calls', function () {
 
       res.body.url.should.be.a('string');
     });
+
+    it('it should keep non-ASCII characters in the file name.', async function () {
+      const res = await request(server)
+        .post('/media')
+        .set('Authorization', 'Bearer ' + user.token)
+        .attach(
+          'file',
+          fs.readFileSync('./public/images/postman.png'),
+          'niño.png'
+        )
+        .expect(200);
+
+      decodeURIComponent(res.body.url).should.match(/_niño\.png$/);
+    });
   });
 });
