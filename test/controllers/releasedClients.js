@@ -11,37 +11,62 @@ const catalogue = require('../fixtures/released-clients.json');
 chai.should();
 
 // Sends the requests that released clients send and checks that each answer
-// still has the status and the keys those clients got. Old releases stay in
-// use, so an answer that changes here changes for them too. When one changes
-// on purpose, check the releases listed on its step, then update "answers" in
-// the fixture.
+// still has the status, the keys and the value types those clients got. Old
+// releases stay in use, so what an answer loses here, it loses for them too.
+// A new key passes: no released client reads it. When an answer changes on
+// purpose, check the releases listed on its step, then update its entry under
+// "answers" in the fixture.
 
 const INVALID_TOKEN = 'not.a.valid.token';
 
 // The keys of an answer and the type of each value, so that two answers can be
-// compared without their ids and dates. A list has the shape of its first item.
+// compared without their ids and dates.
 function shapeOf(value) {
   if (value === null) return 'null';
-  if (Array.isArray(value)) return value.slice(0, 1).map(shapeOf);
+  if (Array.isArray(value)) return value.map(shapeOf);
   if (typeof value === 'object') {
     const shape = {};
-    Object.keys(value)
-      .sort()
-      .forEach((key) => {
-        shape[key] = shapeOf(value[key]);
-      });
+    Object.keys(value).forEach((key) => {
+      shape[key] = shapeOf(value[key]);
+    });
     return shape;
   }
   return typeof value;
+}
+
+// Where an answer no longer has what the recorded one had: a key that is gone,
+// a value of another type, or a kind of list item that no item is like now.
+function missing(recorded, actual, path = 'answer') {
+  if (Array.isArray(recorded) !== Array.isArray(actual)) return [path];
+  if (Array.isArray(recorded)) {
+    return recorded.flatMap((kind) => {
+      const closest = actual
+        .map((item) => missing(kind, item, `${path}[]`))
+        .sort((a, b) => a.length - b.length)[0];
+      return closest || [`${path}[]`];
+    });
+  }
+  if (typeof recorded === 'object') {
+    if (typeof actual !== 'object') return [path];
+    return Object.keys(recorded).flatMap((key) =>
+      Object.hasOwn(actual, key)
+        ? missing(recorded[key], actual[key], `${path}.${key}`)
+        : [`${path}.${key}`],
+    );
+  }
+  return recorded === actual ? [] : [path];
 }
 
 // Puts the account's values, and ids saved from earlier answers, in place of
 // each {{name}} in a path or a body.
 function fill(value, known) {
   if (typeof value === 'string') {
-    return value.replace(/\{\{(\w+)\}\}/g, (match, name) =>
-      name in known ? known[name] : match,
-    );
+    return value.replace(/\{\{(\w+)\}\}/g, (match, name) => {
+      if (typeof known[name] !== 'string') {
+        throw new Error(`${match} has no value yet`);
+      }
+      return known[name];
+    });
   }
   if (Array.isArray(value)) return value.map((item) => fill(item, known));
   if (value && typeof value === 'object') {
@@ -109,9 +134,10 @@ describe('Requests from released clients', function () {
           });
 
           res.status.should.equal(step.expect.status);
-          shapeOf(res.body).should.deep.equal(
+          missing(
             catalogue.answers[step.expect.body],
-          );
+            shapeOf(res.body),
+          ).should.deep.equal([]);
         });
       });
 
@@ -126,7 +152,10 @@ describe('Requests from released clients', function () {
           const res = await send(server, step, known, 'invalid');
 
           res.status.should.equal(403, route);
-          shapeOf(res.body).should.deep.equal({ message: 'string' }, route);
+          missing({ message: 'string' }, shapeOf(res.body)).should.deep.equal(
+            [],
+            route,
+          );
         }
       });
     });
