@@ -13,8 +13,13 @@ let blobServiceClient;
 // Created on first use so the app can start without storage credentials.
 function getBlobServiceClient() {
   if (!blobServiceClient) {
+    const connectionString = process.env.AZURE_STORAGE_CONNECTION_STRING;
+    if (!connectionString) {
+      throw new Error('AZURE_STORAGE_CONNECTION_STRING is not set');
+    }
+
     blobServiceClient = BlobServiceClient.fromConnectionString(
-      process.env.AZURE_STORAGE_CONNECTION_STRING,
+      connectionString,
       // One immediate retry. The default waits up to 16 seconds before failing,
       // and imageProcessor.js retries on top of that.
       { retryOptions: { maxTries: 2 } }
@@ -34,7 +39,8 @@ async function createBlockBlobFromText(
   const containerClient =
     getBlobServiceClient().getContainerClient(containerName);
   const abortSignal = AbortSignal.timeout(UPLOAD_TIMEOUT_IN_MS);
-  // Check first: a SAS token may be able to upload but not create containers.
+  // Check first: a SAS token that can read containers may not be able to
+  // create them. A token limited to blobs fails here either way.
   if (!(await containerClient.exists({ abortSignal }))) {
     await containerClient.createIfNotExists({ abortSignal });
   }
