@@ -17,10 +17,7 @@
   "homepage": "https://www.cboard.io",
   "private": false,
   "license": "GPL-3.0-only",
-  "author": "Martin Bedouret",
-  "contributors": [
-    "Martin Bedouret <martinbedouret@gmail.com>"
-  ],
+  "author": "Martin Bedouret <martinbedouret@gmail.com>",
   "main": "app.js",
   "dependencies": {
     "applicationinsights": "^2.9.8",
@@ -76,8 +73,7 @@
   },
   "lint-staged": {
     "*.{js,json,css}": [
-      "prettier --write",
-      "git add"
+      "prettier --write"
     ]
   },
   "engines": {
