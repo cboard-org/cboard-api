@@ -14,7 +14,11 @@ let mongoServer;
 // Start a throwaway MongoDB for the run and point the app at it. The app
 // connects when a test file first requires it, which is after this fixture.
 exports.mochaGlobalSetup = async function () {
-  mongoServer = await MongoMemoryServer.create();
+  mongoServer = await MongoMemoryServer.create({
+    // The engine production servers use. For MongoDB 6 the library would
+    // otherwise pick ephemeralForTest, which MongoDB 7 removed.
+    instance: { storageEngine: 'wiredTiger' }
+  });
   config.databaseUrl = mongoServer.getUri('cboard-api');
 };
 
