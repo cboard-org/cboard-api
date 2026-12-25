@@ -28,6 +28,11 @@ const getAccessToken = async () => {
     return res.data.access_token;
 };
 
+function hrefOfNextPage(page) {
+    const next = (page.links || []).find(link => link.rel === 'next');
+    return next && next.href;
+}
+
 module.exports = class Paypal {
     constructor(config = {}) {
         this.axiosInstance = axios.create({
@@ -52,15 +57,30 @@ module.exports = class Paypal {
         const headers = {
             Authorization: `Bearer ${authToken}`
         };
-        const params = new URLSearchParams([
-            ['page_size', 10],
-            ['page', 1],
-            ['total_required', true]
-        ]);
-        const { data } = await this.axiosInstance.get(`/billing/plans`,
-            { headers },
-            { params });
-        return data;
+        const params = {
+            page_size: 10,
+            page: 1,
+            total_required: true
+        };
+        const plans = [];
+
+        const firstResponse = await this.axiosInstance.get('/billing/plans', { headers, params });
+        let page = firstResponse.data;
+
+        while (page) {
+            const plansOnThisPage = page.plans || [];
+            plans.push(...plansOnThisPage);
+
+            const nextHref = hrefOfNextPage(page);
+            if (!nextHref) {
+                break;
+            }
+
+            const nextResponse = await axios.get(nextHref, { headers });
+            page = nextResponse.data;
+        }
+
+        return { ...page, plans };
     }
 
     async cancelPlan(subscriptionId) {
