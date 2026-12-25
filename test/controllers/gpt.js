@@ -2,7 +2,7 @@ process.env.NODE_ENV = 'test';
 
 const request = require('supertest');
 const helper = require('../helper');
-const nock = require('nock');
+const nock = require('nock').default;
 
 //Parent block
 describe('GPT API calls', function() {

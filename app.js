@@ -15,7 +15,7 @@ const auth = require('./api/helpers/auth');
 const swaggerConfig = YAML.load('./api/swagger/swagger.yaml');
 const db = require('./db');
 const session = require('express-session');
-const MongoStore = require('connect-mongo')(session);
+const { MongoStore } = require('connect-mongo');
 const User = require('./api/models/User');
 const Facebook = require('./api/passport/facebook');
 const Google = require('./api/passport/google');
@@ -112,8 +112,9 @@ swaggerTools.initializeMiddleware(swaggerConfig, async function (middleware) {
       name: 'sessionId',
       resave: true,
       saveUninitialized: false,
-      store: new MongoStore({
-        mongooseConnection: db
+      // Reuse the mongoose connection for the session store.
+      store: MongoStore.create({
+        clientPromise: db.asPromise().then(conn => conn.getClient())
       })
     })
   );

@@ -10,7 +10,7 @@ const uuid = require('uuid');
 const Subscription = require('../api/models/Subscription');
 
 const Subscriber = require('../api/models/Subscribers');
-const nock = require('nock');
+const nock = require('nock').default;
 const moment = require('moment');
 
 /**helper nodemailer-mock
@@ -251,9 +251,14 @@ const subscriber = {
     isBillingRetryPeriod = false,
   }) => {
     const { purchaseToken } = subscriber.transactionData.nativePurchase;
-    nock('https://www.googleapis.com')
-      .post('/oauth2/v4/token')
-      .reply(200);
+    // google-auth-library 10+ requests tokens from oauth2.googleapis.com.
+    nock('https://oauth2.googleapis.com')
+      .post('/token')
+      .reply(200, {
+        access_token: 'mockAccessToken',
+        expires_in: 3600,
+        token_type: 'Bearer',
+      });
     if (isValidToken) {
       const getExpiryDateTimeStamp = () => {
         const getExpiryTimeMillis = () => {

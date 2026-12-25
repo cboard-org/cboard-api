@@ -132,14 +132,6 @@ boardSchema.path('email').validate(async function(email) {
   return true;
 }, 'User Email does not exist in database');
 
-/**
- * Pre-save hook
- */
-
-boardSchema.pre('save', function(next) {
-  if (!this.isNew) return next();
-  next();
-});
 
 /**
  * Methods
