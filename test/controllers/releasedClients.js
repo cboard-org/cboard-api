@@ -121,12 +121,10 @@ describe('Requests from released clients', function () {
   let server;
 
   before(function () {
-    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
-    server = require('../../app'); //register mocks before require the original dependency
+    server = require('../../app');
   });
 
   after(async function () {
-    helper.prepareNodemailerMock(true); //disable mockery
     await helper.deleteMochaUsers();
     await Board.deleteMany({ author: 'cboard mocha test' });
     await Communicator.deleteMany({ author: 'cboard mocha test' });
