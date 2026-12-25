@@ -15,20 +15,14 @@ jobs:
       - restore_cache:
           keys:
             # when lock file changes, use increasingly general patterns to restore cache
-            - npm-packages-v1-{{ .Branch }}-{{ checksum "package-lock.json" }}
-            - npm-packages-v1-{{ .Branch }}-
-            - npm-packages-v1-
-      # Install and save node_modules to cache
+            - npm-packages-v2-{{ .Branch }}-{{ checksum "package-lock.json" }}
+            - npm-packages-v2-{{ .Branch }}-
+            - npm-packages-v2-
+      # Install node_modules
       - run:
           name: Install dependencias 
           command: |
             npm ci
-      - save_cache:
-          paths:
-            - ~/.npm
-            # MongoDB binary that mongodb-memory-server downloads for the tests.
-            - ~/.cache/mongodb-binaries
-          key: npm-packages-v1-{{ .Branch }}-{{ checksum "package-lock.json" }}
       - run:
           name: Lint
           command: npm run lint
@@ -67,6 +61,13 @@ jobs:
       - run: 
           name: Run Unitests
           command: ./node_modules/.bin/mocha test --recursive --reporter ./scripts/mocha-ci-reporter.js --reporter-option output=$HOME/junit/test-results.xml --exit
+      # Save after the tests: they download the MongoDB binary on first run.
+      - save_cache:
+          paths:
+            - ~/.npm
+            # MongoDB binary that mongodb-memory-server downloads for the tests.
+            - ~/.cache/mongodb-binaries
+          key: npm-packages-v2-{{ .Branch }}-{{ checksum "package-lock.json" }}
       - store_test_results:
           path: ~/junit
       - store_artifacts:
