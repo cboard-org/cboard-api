@@ -5,6 +5,9 @@ module.exports = {
   createBlockBlobFromText
 };
 
+// The SDK has no client-side timeout, so a dead connection would hang the upload.
+const UPLOAD_TIMEOUT_IN_MS = 2 * 60 * 1000;
+
 let blobServiceClient;
 
 // Created on first use so the app can start without storage credentials.
@@ -27,11 +30,12 @@ async function createBlockBlobFromText(
 ) {
   const containerClient =
     getBlobServiceClient().getContainerClient(containerName);
-  await containerClient.createIfNotExists();
+  const abortSignal = AbortSignal.timeout(UPLOAD_TIMEOUT_IN_MS);
+  await containerClient.createIfNotExists({ abortSignal });
 
   const { buffer, mimetype } = file;
 
-  const options = {};
+  const options = { abortSignal };
   if (mimetype && mimetype.length) {
     const cacheMaxAgeInSeconds = 31536000;
     options.blobHTTPHeaders = {
