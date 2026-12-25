@@ -1,22 +1,19 @@
 const request = require('supertest');
-const chai = require('chai');
 
 const helper = require('../helper');
 
 const fs = require('fs');
-const { expect } = require('chai');
 
 //Parent block
 describe('media API calls', function () {
   let server;
+  let user;
 
   before(async function () {
-    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
-    server = require('../../app'); //register mocks before require the original dependency
+    server = require('../../app');
   });
 
   after(async function () {
-    helper.prepareNodemailerMock(true);
     await helper.deleteMochaUsers();
   });
 
@@ -29,7 +26,7 @@ describe('media API calls', function () {
     });
 
     it('it should NOT post a media file without authToken.', async function () {
-      const res = await request(server)
+      await request(server)
         .post('/media')
         .set('Accept', 'image/webp,*/*')
         .set(

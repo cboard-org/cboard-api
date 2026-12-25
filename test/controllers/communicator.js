@@ -12,12 +12,10 @@ describe('Communicator API calls', function () {
   let user;
 
   before(async function () {
-    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
-    server = require('../../app'); //register mocks before require the original dependency
+    server = require('../../app');
   });
 
   after(async function () {
-    helper.prepareNodemailerMock(true);
     await helper.deleteMochaUsers();
     await Communicator.deleteMany({ author: 'cboard mocha test' });
   });

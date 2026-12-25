@@ -1,37 +1,6 @@
 {
-  "api/controllers/board.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "api/controllers/communicator.js": {
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
-  "api/controllers/media.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
-  "api/controllers/subscriber.js": {
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
   "api/controllers/subscription.js": {
     "no-undef": {
-      "count": 1
-    }
-  },
-  "api/controllers/translate.js": {
-    "no-empty": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     }
   },
@@ -43,7 +12,7 @@
       "count": 5
     },
     "no-unused-vars": {
-      "count": 10
+      "count": 9
     }
   },
   "api/helpers/appStore.js": {
@@ -51,174 +20,29 @@
       "count": 3
     }
   },
-  "api/helpers/auth.js": {
-    "no-empty": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "api/helpers/cbuilder.js": {
+  "api/helpers/imageProcessor.js": {
     "no-unused-vars": {
       "count": 2
     }
   },
-  "api/helpers/imageProcessor.js": {
-    "no-unused-vars": {
-      "count": 4
-    }
-  },
-  "api/helpers/paypal.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "api/helpers/response.js": {
-    "no-empty": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "api/mail/email-verification.js": {
-    "no-prototype-builtins": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
-    },
     "no-useless-assignment": {
       "count": 1
     }
   },
-  "api/models/Board.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "api/models/Communicator.js": {
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
-  "api/models/Languages.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "api/models/ResetPassword.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "api/models/Settings.js": {
-    "no-empty": {
-      "count": 2
-    },
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
   "api/models/Subscribers.js": {
-    "no-empty": {
-      "count": 1
-    },
     "no-unused-vars": {
-      "count": 2
+      "count": 1
     }
   },
   "api/models/User.js": {
-    "no-empty": {
-      "count": 2
-    },
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
-  "api/passport/apple.js": {
     "no-unused-vars": {
       "count": 1
-    }
-  },
-  "api/passport/facebookToken.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "api/passport/googleToken.js": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
-  "scripts/uploadBase64Images.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/controllers/access.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/controllers/analytics.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/controllers/gpt.js": {
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
-  "test/controllers/languages.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/controllers/media.js": {
-    "no-undef": {
-      "count": 3
-    },
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
-  "test/controllers/settings.js": {
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
-  "test/controllers/subscriber.js": {
-    "no-undef": {
-      "count": 8
-    },
-    "no-unused-vars": {
-      "count": 5
     }
   },
   "test/controllers/subscription.js": {
     "no-unused-vars": {
-      "count": 10
-    }
-  },
-  "test/controllers/translate.js": {
-    "no-unused-vars": {
       "count": 1
-    }
-  },
-  "test/controllers/user.js": {
-    "no-undef": {
-      "count": 3
-    },
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
-  "test/helper.js": {
-    "no-unused-vars": {
-      "count": 3
     }
   }
 }

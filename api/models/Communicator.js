@@ -1,8 +1,6 @@
 'use strict';
 
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
-const constants = require('../constants');
 const moment = require('moment');
 const Schema = mongoose.Schema;
 
@@ -64,8 +62,6 @@ const communicatorSchema = new Schema(
   COMMUNICATOR_SCHEMA_DEFINITION,
   COMMUNICATOR_SCHEMA_OPTIONS
 );
-
-const validatePresenceOf = value => value && value.length;
 
 /**
  * Validations

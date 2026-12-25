@@ -270,7 +270,9 @@ userSchema.statics = {
     try {
       await user.save();
       success = true;
-    } catch (e) {}
+    } catch {
+      // A failed save leaves success as false.
+    }
 
     return success;
   },
@@ -280,7 +282,9 @@ userSchema.statics = {
 
     try {
       user = await this.findById(id).exec();
-    } catch (e) {}
+    } catch {
+      // A failed lookup leaves user as null.
+    }
 
     return user ? user.toJSON() : null;
   },

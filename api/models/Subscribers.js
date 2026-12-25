@@ -201,7 +201,9 @@ subscribersSchema.statics = {
     let subscriber = null;
     try {
       subscriber = await Subscribers.findOne({ userId: userId.id }).exec();
-    } catch (e) { }
+    } catch {
+      // A failed lookup leaves subscriber as null.
+    }
     return subscriber;
   }
 }
