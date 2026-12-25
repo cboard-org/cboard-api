@@ -16,8 +16,7 @@ describe('Subscriber API calls', function() {
   } = helper.subscriber;
 
   before(async function() {
-    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
-    server = require('../../app'); //register mocks before require the original dependency
+    server = require('../../app');
     user = await helper.prepareUser(server, {
       role: 'user',
       email: helper.generateEmail(),
@@ -25,7 +24,6 @@ describe('Subscriber API calls', function() {
   });
 
   after(async function() {
-    helper.prepareNodemailerMock(true); //disable mockery
     await helper.deleteMochaUsers();
   });
 
@@ -292,7 +290,7 @@ describe('Subscriber API calls', function() {
     before(async function() {
       await createSubscriber(user.userId);
 
-      const server = require('../../app'); //register mocks before require the original dependency
+      const server = require('../../app');
       diferentUser = await helper.prepareUser(server, {
         role: 'user',
         email: helper.generateEmail(),
