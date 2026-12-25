@@ -54,7 +54,11 @@
     "yamljs": "^0.3.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "chai": "^6.3.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "mocha": "^12.0.3",
@@ -68,11 +72,16 @@
   "scripts": {
     "dev": "nodemon app.js",
     "start": "node app.js",
+    "lint": "eslint .",
     "test": "NODE_ENV=test mocha ./test/controllers --exit",
     "prepare": "husky || true"
   },
   "lint-staged": {
-    "*.{js,json,css}": [
+    "*.js": [
+      "eslint",
+      "prettier --write"
+    ],
+    "*.{json,css}": [
       "prettier --write"
     ]
   },

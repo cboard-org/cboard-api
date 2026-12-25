@@ -30,6 +30,9 @@ jobs:
             - ~/.cache/mongodb-binaries
           key: npm-packages-v1-{{ .Branch }}-{{ checksum "package-lock.json" }}
       - run:
+          name: Lint
+          command: npm run lint
+      - run:
           name: Decrypt the Google auth file 
           command: |
             openssl aes-256-cbc -d -md sha256 \
