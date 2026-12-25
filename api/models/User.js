@@ -3,6 +3,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const constants = require('../constants');
+const { EMAIL_COLLATION, findByEmailIgnoringCase } = require('../helpers/email');
 const Schema = mongoose.Schema;
 const Communicator = require('./Communicator');
 
@@ -123,6 +124,12 @@ const USER_SCHEMA_OPTIONS = {
 };
 
 const userSchema = new Schema(USER_SCHEMA_DEFINITION, USER_SCHEMA_OPTIONS);
+
+// Not unique: some existing accounts have emails that differ only by capitals.
+userSchema.index(
+  { email: 1 },
+  { name: 'email_ignore_case', collation: EMAIL_COLLATION }
+);
 
 userSchema.virtual('communicators', {
   ref: 'Communicator',
@@ -251,17 +258,32 @@ userSchema.statics = {
    * @api private
    */
   authenticate: async function(email, password) {
-    const user = await this.findOne({ email: email })
-      .populate('communicators')
-      .populate({ path: 'boards', options: { lean: true } })
-      .exec();
+    const user =
+      (await this.findOne({ email: email }).exec()) ||
+      (await this.findOneIgnoringCase(email));
     if (!user) {
       const err = new Error('User not found.');
       err.status = 401;
       throw err;
     }
+    await user.populate([
+      { path: 'communicators' },
+      { path: 'boards', options: { lean: true } }
+    ]);
     const result = await bcrypt.compare(password, user.password);
     return result === true ? user : null;
+  },
+
+  /**
+   * Finds the user with this email, whatever the capitals. Returns null when
+   * several accounts match, because picking one would be a guess.
+   *
+   * @param {String} email
+   * @api private
+   */
+  findOneIgnoringCase: async function(email) {
+    const users = await findByEmailIgnoringCase(this, email);
+    return users.length === 1 ? users[0] : null;
   },
 
   updateUser: async function(user) {

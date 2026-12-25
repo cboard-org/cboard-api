@@ -511,7 +511,7 @@ async function loginUser(req, res) {
   await User.touchLastLogin(userId);
 
   const tokenString = auth.issueToken({
-    email,
+    email: user.email,
     id: userId
   });
 
@@ -599,7 +599,9 @@ async function getMe(req, res) {
 async function forgotPassword(req, res) {
   const { email } = req.body;
   try {
-    const user = await User.findOne({ email: { $in: email } }).exec();
+    const user =
+      (await User.findOne({ email: { $in: email } }).exec()) ||
+      (await User.findOneIgnoringCase(email));
     if (!user) {
       return res.status(404).json({
         message: 'No user found with that email address. Check your input.'

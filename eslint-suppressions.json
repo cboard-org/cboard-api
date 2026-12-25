@@ -25,11 +25,6 @@
       "count": 2
     }
   },
-  "api/mail/email-verification.js": {
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
   "api/models/Subscribers.js": {
     "no-unused-vars": {
       "count": 1
