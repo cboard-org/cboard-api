@@ -27,21 +27,22 @@
     "axios": "^1.19.0",
     "azure-storage": "^2.10.6",
     "bcryptjs": "^3.0.3",
-    "body-parser": "1.20.9",
-    "connect-mongo": "^3.2.0",
+    "body-parser": "2.4.0",
+    "connect-mongo": "^6.0.0",
     "cors": "^2.8.6",
-    "dotenv": "^16.6.1",
-    "dotenv-defaults": "2.0.2",
+    "dotenv": "^18.0.10",
+    "dotenv-defaults": "7.0.0",
     "express": "^4.22.2",
     "express-session": "^1.17.3",
-    "googleapis": "^110.0.0",
+    "googleapis": "^191.0.0",
     "jsonwebtoken": "^9.0.3",
     "moment": "^2.31.0",
-    "mongoose": "^8.24.3",
+    "mongodb": "~7.9",
+    "mongoose": "^9.13.6",
     "morgan": "^1.11.0",
-    "node-ipinfo": "^3.5.5",
+    "node-ipinfo": "^4.4.0",
     "nodemailer": "^10.3.1",
-    "openai": "^4.104.0",
+    "openai": "^7.82.1",
     "passport": "^0.7.0",
     "passport-apple": "^2.0.2",
     "passport-facebook": "^3.0.0",
@@ -52,32 +53,30 @@
     "rand-token": "^1.0.1",
     "swagger-tools": "^0.10.4",
     "translate-api": "^0.3.18",
-    "uuid": "^11.1.1",
+    "uuid": "^14.0.3",
     "yamljs": "^0.3.0"
   },
   "devDependencies": {
-    "chai": "^4.5.0",
-    "husky": "^4.3.8",
-    "lint-staged": "^10.5.4",
-    "mocha": "^11.7.6",
-    "mocha-junit-reporter": "^2.2.1",
+    "chai": "^6.3.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "mocha": "^12.0.3",
     "mockery": "^2.1.0",
-    "nock": "^13.5.6",
+    "nock": "^15.0.7",
     "nodemailer-mock": "^2.2.0",
     "nodemon": "^3.1.14",
-    "prettier": "^1.19.1",
+    "prettier": "^3.10.3",
     "supertest": "^7.2.2"
   },
   "scripts": {
     "dev": "nodemon app.js",
     "start": "node app.js",
     "test": "NODE_ENV=test mocha ./test/controllers --exit",
-    "precommit": "lint-staged"
+    "prepare": "husky || true"
   },
   "lint-staged": {
     "*.{js,json,css}": [
-      "prettier --write",
-      "git add"
+      "prettier --write"
     ]
   },
   "engines": {

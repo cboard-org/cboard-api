@@ -78,7 +78,7 @@ const BOARD_SCHEMA_OPTIONS = {
   toJSON: {
     virtuals: true,
     versionKey: false,
-    transform: function(doc, ret) {
+    transform: function (doc, ret) {
       ret.id = ret._id;
       delete ret._id;
     }
@@ -86,7 +86,6 @@ const BOARD_SCHEMA_OPTIONS = {
 };
 
 const boardSchema = new Schema(BOARD_SCHEMA_DEFINITION, BOARD_SCHEMA_OPTIONS);
-
 
 boardSchema.index({ email: 1 });
 boardSchema.index({ email: 1, lastEdited: 1, _id: 1 });
@@ -105,17 +104,17 @@ const validatePresenceOf = value => value && value.length;
 
 // the below validations only apply if you are signing up traditionally
 
-boardSchema.path('name').validate(function(name) {
+boardSchema.path('name').validate(function (name) {
   if (this.skipValidation()) return true;
   return name.length;
 }, 'Name cannot be blank');
 
-boardSchema.path('email').validate(function(email) {
+boardSchema.path('email').validate(function (email) {
   if (this.skipValidation()) return true;
   return email.length;
 }, 'User email cannot be blank');
 
-boardSchema.path('email').validate(async function(email) {
+boardSchema.path('email').validate(async function (email) {
   const User = mongoose.model('User');
   if (this.skipValidation()) {
     return true;
@@ -133,15 +132,6 @@ boardSchema.path('email').validate(async function(email) {
 }, 'User Email does not exist in database');
 
 /**
- * Pre-save hook
- */
-
-boardSchema.pre('save', function(next) {
-  if (!this.isNew) return next();
-  next();
-});
-
-/**
  * Methods
  */
 
@@ -150,7 +140,7 @@ boardSchema.methods = {
    * Validation is not required if using OAuth
    */
 
-  skipValidation: function() {
+  skipValidation: function () {
     return null;
   }
 };
@@ -168,11 +158,9 @@ boardSchema.statics = {
    * @api private
    */
 
-  load: function(options, cb) {
+  load: function (options, cb) {
     options.select = options.select || 'name email';
-    return this.findOne(options.criteria)
-      .select(options.select)
-      .exec(cb);
+    return this.findOne(options.criteria).select(options.select).exec(cb);
   }
 };
 

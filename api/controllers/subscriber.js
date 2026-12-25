@@ -527,7 +527,7 @@ async function createTransaction(req, res) {
       { _id: subscriberId },
       updatedObject,
       {
-        new: true,
+        returnDocument: 'after',
         runValidators: true
       }
     );
