@@ -31,7 +31,10 @@ async function createBlockBlobFromText(
   const containerClient =
     getBlobServiceClient().getContainerClient(containerName);
   const abortSignal = AbortSignal.timeout(UPLOAD_TIMEOUT_IN_MS);
-  await containerClient.createIfNotExists({ abortSignal });
+  // Check first: a SAS token may be able to upload but not create containers.
+  if (!(await containerClient.exists({ abortSignal }))) {
+    await containerClient.createIfNotExists({ abortSignal });
+  }
 
   const { buffer, mimetype } = file;
 
@@ -53,5 +56,8 @@ async function createBlockBlobFromText(
   const blockBlobClient = containerClient.getBlockBlobClient(finalName);
   const uploadResponse = await blockBlobClient.uploadData(buffer, options);
 
-  return [uploadResponse, blockBlobClient.url];
+  // With a SAS connection string the client URL includes the token. Drop it.
+  const [fileUrl] = blockBlobClient.url.split('?');
+
+  return [uploadResponse, fileUrl];
 }
