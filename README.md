@@ -57,7 +57,6 @@ GOOGLE_PLAY_CREDENTIALS=/opt/cboard-api/google-play-auth.json
 GOOGLE_CALLBACK_URL=your_google_callback_url
 JWT_SECRET=your_jwt_secret
 MONGO_URL=your_mongo_url
-REACT_APP_DEV_API_URL=your_react_app_dev_api_url
 SENDGRID_API_KEY=your_sendgrid_api_key
 ```
 

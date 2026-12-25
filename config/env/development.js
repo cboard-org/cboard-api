@@ -14,17 +14,6 @@ module.exports = {
     expiresIn: process.env.JWT_EXPIRES_IN || constants.JWT_DEFAULT_EXPIRES_IN
   },
   facebook: {
-    APP_ID: process.env.FACEBOOK_APP_ID,
-    APP_SECRET: process.env.FACEBOOK_APP_SECRET,
-    CALLBACK_URL: process.env.FACEBOOK_CALLBACK_URL,
-    PROFILE_FIELDS: [
-      'id',
-      'emails',
-      'name',
-      'displayName',
-      'gender',
-      'picture'
-    ],
     SCOPE: ['public_profile', 'email']
   },
   google: {
