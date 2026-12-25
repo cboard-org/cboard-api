@@ -12,30 +12,44 @@ module.exports = {
   getCommunicatorsEmail: getCommunicatorsEmail
 };
 
-async function createCommunicator(req, res) {
-  const communicator = new Communicator(req.body);
-  // Non-admins can only create communicators they own.
-  if (!req.user.isAdmin) {
-    communicator.email = req.user.email;
-  }
-  try {
-    const savedCommunicator = await communicator.save();
-    return res.status(200).json({
-      success: 1,
+function communicatorCreatePayload(savedCommunicator) {
+  return {
+    success: 1,
+    id: savedCommunicator._id,
+    communicator: {
       id: savedCommunicator._id,
-      communicator: {
-        id: savedCommunicator._id,
-        name: savedCommunicator.name,
-        author: savedCommunicator.author,
-        email: savedCommunicator.email,
-        description: savedCommunicator.description,
-        rootBoard: savedCommunicator.rootBoard,
-        boards: savedCommunicator.boards,
-        defaultBoardsIncluded: savedCommunicator.defaultBoardsIncluded,
-        lastEdited: savedCommunicator.lastEdited,
-      },
-      message: 'Communicator saved successfully'
-    });
+      name: savedCommunicator.name,
+      author: savedCommunicator.author,
+      email: savedCommunicator.email,
+      description: savedCommunicator.description,
+      rootBoard: savedCommunicator.rootBoard,
+      boards: savedCommunicator.boards,
+      defaultBoardsIncluded: savedCommunicator.defaultBoardsIncluded,
+      lastEdited: savedCommunicator.lastEdited,
+    },
+    message: 'Communicator saved successfully'
+  };
+}
+
+async function createCommunicator(req, res) {
+  const email = req.user.isAdmin ? req.body.email : req.user.email;
+  try {
+    const existingCommunicator = await Communicator.findOne({ email })
+      .sort({ createdAt: -1, _id: -1 })
+      .exec();
+    if (existingCommunicator) {
+      return res
+        .status(200)
+        .json(communicatorCreatePayload(existingCommunicator));
+    }
+
+    const communicator = new Communicator(req.body);
+    // Non-admins can only create communicators they own.
+    if (!req.user.isAdmin) {
+      communicator.email = req.user.email;
+    }
+    const savedCommunicator = await communicator.save();
+    return res.status(200).json(communicatorCreatePayload(savedCommunicator));
   } catch (err) {
     return res.status(409).json({
       message: 'Error saving communicator',
