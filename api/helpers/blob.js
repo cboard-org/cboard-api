@@ -14,7 +14,10 @@ let blobServiceClient;
 function getBlobServiceClient() {
   if (!blobServiceClient) {
     blobServiceClient = BlobServiceClient.fromConnectionString(
-      process.env.AZURE_STORAGE_CONNECTION_STRING
+      process.env.AZURE_STORAGE_CONNECTION_STRING,
+      // One immediate retry. The default waits up to 16 seconds before failing,
+      // and imageProcessor.js retries on top of that.
+      { retryOptions: { maxTries: 2 } }
     );
   }
 
