@@ -187,17 +187,15 @@ userSchema.path('password').validate(function(password) {
 /**
  * Pre-save hook
  */
-userSchema.pre('save', function(next) {
-  if (!this.isNew) return next();
+userSchema.pre('save', function() {
+  if (!this.isNew) return;
 
   const { facebook, google, apple, password } = this;
   const isValidUser =
     validatePresenceOf(password) || facebook.token || google.token || apple.token;
 
   if (!isValidUser && !this.skipValidation()) {
-    next(new Error('Invalid password'));
-  } else {
-    next();
+    throw new Error('Invalid password');
   }
 });
 

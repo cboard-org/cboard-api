@@ -2,7 +2,7 @@ process.env.NODE_ENV = 'test';
 
 const request = require('supertest');
 const helper = require('../helper');
-const nock = require('nock');
+const nock = require('nock').default;
 
 //Parent block
 describe('GPT API calls', function() {
@@ -40,6 +40,15 @@ describe('GPT API calls', function() {
       const res = await request(server)
         .post('/gpt/edit')
         .send({})
+        .set('Authorization', `Bearer ${user.token}`)
+        .set('Accept', 'application/json')
+        .expect('Content-Type', /json/)
+        .expect(400);
+    });
+
+    it('it should return error if the request has no body.', async function() {
+      const res = await request(server)
+        .post('/gpt/edit')
         .set('Authorization', `Bearer ${user.token}`)
         .set('Accept', 'application/json')
         .expect('Content-Type', /json/)

@@ -1,6 +1,7 @@
 const path = require('path');
 require('dotenv').config({
-  path: path.resolve(__dirname, '../.env.development')
+  path: path.resolve(__dirname, '../.env.development'),
+  quiet: true
 });
 
 const development = require('./env/development');
