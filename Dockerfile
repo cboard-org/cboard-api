@@ -1,5 +1,5 @@
 # The Node version should always match what's in .nvmrc.
-FROM node:26.5.1
+FROM node:26.15.1
 WORKDIR /opt/cboard-api/
 COPY . /opt/cboard-api/
 
