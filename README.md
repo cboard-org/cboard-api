@@ -142,6 +142,10 @@ The command to run the Mocha tests is simply:
 npm test
 ```
 
+### Lint
+
+Run `npm run lint`. Existing findings are recorded in `eslint-suppressions.json`. If you fix one, lint (and the pre-commit hook) fails until you update the baseline: run `npx eslint . --prune-suppressions` and commit the updated file with your fix.
+
 ## License
 
 Code - [GPLv3](https://github.com/shayc/cboard/blob/master/LICENSE)  
