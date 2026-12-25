@@ -66,7 +66,7 @@ jobs:
       # run tests
       - run: 
           name: Run Unitests
-          command: MOCHA_FILE=~/junit/test-results.xml ./node_modules/.bin/mocha test --recursive --reporter mocha-junit-reporter --exit
+          command: ./node_modules/.bin/mocha test --recursive --reporter ./scripts/mocha-ci-reporter.js --reporter-option output=$HOME/junit/test-results.xml --exit
           when: always
       - store_test_results:
           path: ~/junit

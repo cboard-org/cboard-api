@@ -127,7 +127,7 @@ communicatorSchema.path('email').validate(async function(email) {
  * Pre-save hook
  */
 
-communicatorSchema.pre('save', function(next) {
+communicatorSchema.pre('save', function() {
 
   const now = moment().format();
   
@@ -136,9 +136,6 @@ communicatorSchema.pre('save', function(next) {
   }
   
   this.lastEdited = now;
-
-  if (!this.isNew) return next();
-  next();
 });
 
 /**
