@@ -84,7 +84,7 @@ const configureAppleStrategy = app => {
     })(req, res, next);
   });
 
-  app.post('/login/apple-web/decode', function(req, res, next) {
+  app.post('/login/apple-web/decode', function(req, res) {
     const RAW_CBOARD_APP_URL = process.env.CBOARD_APP_URL;
     const RAW_CBOARD_APP_URL_LAST_CHAR = RAW_CBOARD_APP_URL.length - 1;
     const CBOARD_APP_URL =

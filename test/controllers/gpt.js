@@ -26,7 +26,7 @@ describe('GPT API calls', function() {
     const toEditData = helper.gpt.toEditData;
 
     it('it should return error if user is not logged.', async function() {
-      const res = await request(server)
+      await request(server)
         .post('/gpt/edit')
         .send(toEditData)
         .set('Accept', 'application/json')
@@ -35,7 +35,7 @@ describe('GPT API calls', function() {
     });
 
     it('it should return error if phrase is not completed.', async function() {
-      const res = await request(server)
+      await request(server)
         .post('/gpt/edit')
         .send({})
         .set('Authorization', `Bearer ${user.token}`)
@@ -45,7 +45,7 @@ describe('GPT API calls', function() {
     });
 
     it('it should return error if the request has no body.', async function() {
-      const res = await request(server)
+      await request(server)
         .post('/gpt/edit')
         .set('Authorization', `Bearer ${user.token}`)
         .set('Accept', 'application/json')

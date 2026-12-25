@@ -7,11 +7,11 @@ module.exports = {
 };
 
 async function uploadMedia(req, res) {
-  let url = null;
+  let url;
 
   try {
     const uploadedFile = req.files.file[0];
-    const [file, fileUrl] = await createBlockBlobFromText(
+    const [, fileUrl] = await createBlockBlobFromText(
       BLOB_CONTAINER_NAME,
       // multer 2 decodes filenames as latin1; browsers send them as UTF-8.
       Buffer.from(uploadedFile.originalname, 'latin1').toString('utf8'),

@@ -15,7 +15,6 @@ const Board = require('../../api/models/Board');
 //Parent block
 describe('Access API calls', function () {
   let adminUser;
-  let regularUser;
   let server;
   let testBoardId;
   let testBoardId2;
@@ -33,7 +32,7 @@ describe('Access API calls', function () {
     });
 
     // Create regular user
-    regularUser = await helper.prepareUser(server, {
+    await helper.prepareUser(server, {
       role: 'user',
       email: helper.generateEmail(),
     });
