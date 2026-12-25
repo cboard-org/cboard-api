@@ -20,9 +20,9 @@
   "author": "Martin Bedouret <martinbedouret@gmail.com>",
   "main": "app.js",
   "dependencies": {
+    "@azure/storage-blob": "^12.34.0",
     "applicationinsights": "^2.9.8",
     "axios": "^1.19.0",
-    "azure-storage": "^2.10.6",
     "bcryptjs": "^3.0.3",
     "body-parser": "2.4.0",
     "connect-mongo": "^6.0.0",
