@@ -5,10 +5,13 @@ const chai = require('chai');
 const expect = chai.expect;
 
 const uuid = require('uuid');
+const bcrypt = require('bcryptjs');
+const nodemailer = require('nodemailer');
 
 const helper = require('../helper');
 
 const User = require('../../api/models/User');
+const { getTokenData } = require('../../api/helpers/auth');
 const config = require('../../config');
 
 //Parent block
@@ -182,6 +185,101 @@ describe('User API calls', function () {
       it('it should never fail the login if lastlogin cannot be recorded', async function () {
         await User.touchLastLogin('not-an-object-id'); // resolves: the error is logged, not thrown
       });
+    });
+  });
+
+  describe('capitals in emails', function () {
+    const login = (email, password = helper.userData.password) =>
+      request(server).post('/user/login').send({ email, password });
+
+    const signUp = email =>
+      request(server)
+        .post('/user')
+        .send({ ...helper.userData, email });
+
+    const forgot = email =>
+      request(server).post('/user/forgot').send({ email });
+
+    // Sign-up refuses these now, but older accounts can still be like this.
+    async function createAccountsDifferingByCapitals() {
+      const lower = helper.generateEmail();
+      const upper = lower.replace('test', 'Test');
+      for (const email of [lower, upper]) {
+        await User.create({
+          ...helper.userData,
+          email,
+          password: await bcrypt.hash(`password of ${email}`, 4)
+        });
+      }
+      return { lower, upper };
+    }
+
+    for (const [saved, typed] of [
+      ['Test', 'test'],
+      ['test', 'TEST']
+    ]) {
+      it(`logs in to an account saved as "${saved}…" when "${typed}…" is typed`, async function () {
+        const email = helper.generateEmail().replace('test', saved);
+        await helper.prepareUser(server, { email });
+
+        const res = await login(email.replace(saved, typed)).expect(200);
+
+        // Boards are matched to their owner by the saved email.
+        expect(res.body.email).to.equal(email);
+        expect(getTokenData(res.body.authToken).email).to.equal(email);
+      });
+    }
+
+    it('still needs the right password', async function () {
+      const email = helper.generateEmail();
+      await helper.prepareUser(server, { email });
+
+      await login(email.toUpperCase(), 'wrongPassword').expect(401);
+    });
+
+    it('does not match lookalike or invisible characters', async function () {
+      const id = uuid.v4();
+      await helper.prepareUser(server, { email: `fish.${id}@example.com` });
+
+      await login(`\uFB01sh.${id}@example.com`).expect(401); // "fi" ligature
+      await login(`fi\u200Bsh.${id}@example.com`).expect(401); // zero-width space
+    });
+
+    it('opens the exact match when accounts differ only by capitals', async function () {
+      const { lower, upper } = await createAccountsDifferingByCapitals();
+
+      for (const email of [lower, upper]) {
+        const res = await login(email, `password of ${email}`).expect(200);
+        expect(res.body.email).to.equal(email);
+      }
+    });
+
+    it('does not guess between accounts that differ only by capitals', async function () {
+      const { lower } = await createAccountsDifferingByCapitals();
+
+      await login(lower.toUpperCase(), `password of ${lower}`).expect(401);
+      await forgot(lower.toUpperCase()).expect(404);
+    });
+
+    it('sends the password reset to the saved email', async function () {
+      const email = helper.generateEmail().replace('test', 'Test');
+      await helper.prepareUser(server, { email });
+      nodemailer.mock.reset();
+
+      await forgot(email.toLowerCase()).expect(200);
+
+      const recipients = nodemailer.mock.getSentMail().map(mail => mail.to);
+      expect(recipients).to.deep.equal([email]);
+    });
+
+    it('refuses to sign up again with other capitals', async function () {
+      const email = helper.generateEmail();
+      const { body } = await signUp(email).expect(200);
+
+      await signUp(email.toUpperCase()).expect(409); // not activated yet
+
+      await request(server).post(`/user/activate/${body.url}`).expect(200);
+      await signUp(email.toUpperCase()).expect(409);
     });
   });
 

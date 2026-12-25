@@ -1,7 +1,8 @@
 'use strict';
 
 var randtoken = require('rand-token'),
-  nodemailer = require('nodemailer');
+  nodemailer = require('nodemailer'),
+  { findByEmailIgnoringCase } = require('../helpers/email');
 
 module.exports = function(mongoose) {
   var isPositiveInteger = function(x) {
@@ -340,35 +341,17 @@ module.exports = function(mongoose) {
       );
     }
 
-    // create our mongoose query
-    var query = {};
-
-    if (options.emailFieldName.split('.').length > 1) {
-      var levels = options.emailFieldName.split('.');
-      query[levels[0]] = {};
-
-      var queryObj = query[levels[0]];
-      var userObj = user[levels[0]];
-      for (var i = 0; i < levels.length; i++) {
-        queryObj[levels[i + 1]] = {};
-        queryObj = queryObj[levels[i + 1]];
-        userObj = userObj[levels[i + 1]];
-      }
-
-      queryObj = userObj;
-    } else {
-      query[options.emailFieldName] = user[options.emailFieldName];
-    }
-
-    options.persistentUserModel.findOne(query).then(function(
+    findByEmailIgnoringCase(options.persistentUserModel, user.email).then(function([
       existingPersistentUser
-    ) {
+    ]) {
       // user has already signed up and confirmed their account
       if (existingPersistentUser) {
         return callback(null, existingPersistentUser, null);
       }
 
-      options.tempUserModel.findOne(query).then(function(existingTempUser) {
+      findByEmailIgnoringCase(options.tempUserModel, user.email).then(function([
+        existingTempUser
+      ]) {
         // user has already signed up but not yet confirmed their account
         if (existingTempUser) {
           return callback(null, null, null);
