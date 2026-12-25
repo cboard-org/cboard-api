@@ -1,0 +1,134 @@
+process.env.NODE_ENV = 'test';
+
+const request = require('supertest');
+const chai = require('chai');
+
+const helper = require('../helper');
+const Board = require('../../api/models/Board');
+const Communicator = require('../../api/models/Communicator');
+const catalogue = require('../fixtures/released-clients.json');
+
+chai.should();
+
+// Sends the requests that released clients send and checks that each answer
+// still has the status and the keys those clients got. Old releases stay in
+// use, so an answer that changes here changes for them too. When one changes
+// on purpose, check the releases listed on its step, then update "answers" in
+// the fixture.
+
+const INVALID_TOKEN = 'not.a.valid.token';
+
+// The keys of an answer and the type of each value, so that two answers can be
+// compared without their ids and dates. A list has the shape of its first item.
+function shapeOf(value) {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return value.slice(0, 1).map(shapeOf);
+  if (typeof value === 'object') {
+    const shape = {};
+    Object.keys(value)
+      .sort()
+      .forEach((key) => {
+        shape[key] = shapeOf(value[key]);
+      });
+    return shape;
+  }
+  return typeof value;
+}
+
+// Puts the account's values, and ids saved from earlier answers, in place of
+// each {{name}} in a path or a body.
+function fill(value, known) {
+  if (typeof value === 'string') {
+    return value.replace(/\{\{(\w+)\}\}/g, (match, name) =>
+      name in known ? known[name] : match,
+    );
+  }
+  if (Array.isArray(value)) return value.map((item) => fill(item, known));
+  if (value && typeof value === 'object') {
+    const filled = {};
+    Object.keys(value).forEach((key) => {
+      filled[key] = fill(value[key], known);
+    });
+    return filled;
+  }
+  return value;
+}
+
+function send(server, step, known, token = step.token) {
+  const call = request(server)[step.method.toLowerCase()](
+    fill(step.path, known),
+  );
+  if (token === 'valid') call.set('Authorization', `Bearer ${known.token}`);
+  if (token === 'invalid') call.set('Authorization', `Bearer ${INVALID_TOKEN}`);
+  return call.send(fill(step.body, known));
+}
+
+describe('Requests from released clients', function () {
+  let server;
+
+  before(function () {
+    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
+    server = require('../../app'); //register mocks before require the original dependency
+  });
+
+  after(async function () {
+    helper.prepareNodemailerMock(true); //disable mockery
+    await helper.deleteMochaUsers();
+    await Board.deleteMany({ author: 'cboard mocha test' });
+    await Communicator.deleteMany({ author: 'cboard mocha test' });
+  });
+
+  Object.keys(catalogue.releases).forEach(function (release) {
+    describe(`Cboard ${release}`, function () {
+      const steps = catalogue.steps.filter((step) =>
+        step.releases.includes(release),
+      );
+      const known = { password: 'replayed-password' };
+
+      before(async function () {
+        known.email = helper.generateEmail();
+        const user = await helper.prepareUser(server, {
+          email: known.email,
+          password: known.password,
+        });
+        known.userId = user.userId;
+        known.token = user.token;
+      });
+
+      steps.forEach(function (step) {
+        const route = `${step.method} ${step.path.split('?')[0]}`;
+
+        it(`${step.flow}: ${route}`, async function () {
+          const res = await send(server, step, known);
+
+          // Saved first, so that a changed answer fails this step only.
+          Object.keys(step.save || {}).forEach((name) => {
+            known[name] = step.save[name]
+              .split('.')
+              .reduce((found, key) => found && found[key], res.body);
+          });
+
+          res.status.should.equal(step.expect.status);
+          shapeOf(res.body).should.deep.equal(
+            catalogue.answers[step.expect.body],
+          );
+        });
+      });
+
+      // These releases sign the user out on a 403 and on nothing else.
+      it('answers 403 to each of these requests once the token is not valid', async function () {
+        const routes = new Map();
+        steps
+          .filter((step) => step.token === 'valid')
+          .forEach((step) => routes.set(`${step.method} ${step.path}`, step));
+
+        for (const [route, step] of routes) {
+          const res = await send(server, step, known, 'invalid');
+
+          res.status.should.equal(403, route);
+          shapeOf(res.body).should.deep.equal({ message: 'string' }, route);
+        }
+      });
+    });
+  });
+});
