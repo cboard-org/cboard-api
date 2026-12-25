@@ -20,8 +20,7 @@ function getBlobServiceClient() {
 
     blobServiceClient = BlobServiceClient.fromConnectionString(
       connectionString,
-      // One immediate retry. The default waits up to 16 seconds before failing,
-      // and imageProcessor.js retries on top of that.
+      // One immediate retry; imageProcessor.js already retries on top.
       { retryOptions: { maxTries: 2 } }
     );
   }
@@ -39,8 +38,7 @@ async function createBlockBlobFromText(
   const containerClient =
     getBlobServiceClient().getContainerClient(containerName);
   const abortSignal = AbortSignal.timeout(UPLOAD_TIMEOUT_IN_MS);
-  // Check first: a SAS token that can read containers may not be able to
-  // create them. A token limited to blobs fails here either way.
+  // Check first: a SAS token may be able to read containers but not create them.
   if (!(await containerClient.exists({ abortSignal }))) {
     await containerClient.createIfNotExists({ abortSignal });
   }
