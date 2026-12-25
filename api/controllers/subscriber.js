@@ -1,7 +1,5 @@
 
 const { gapiAuth } = require('../helpers/auth');
-const { google } = require('googleapis');
-const playConsole = google.androidpublisher('v3');
 const ObjectId = require('mongoose').Types.ObjectId;
 const mongoose = require('mongoose');
 
@@ -203,7 +201,7 @@ async function getSubscriber(req, res) {
           ...decodedTransaction
         };
         subscriber.status = subscriber.transaction.subscriptionState;
-      } catch (err) {
+      } catch {
         return res.status(200).json({
           ok: false,
           data: {
@@ -402,7 +400,7 @@ async function createTransaction(req, res) {
       // get subscription from paypal API
       const remoteData = await paypal.getSubscriptionDetails(req.body.subscriptionId);
       transaction = parseSubscriptionDetails(transaction, remoteData);
-    } catch (err) {
+    } catch {
       return res.status(200).json({
         ok: false,
         data: {

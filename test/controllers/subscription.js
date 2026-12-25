@@ -90,7 +90,7 @@ describe('Subscription API calls', function() {
     });
 
     it('it should not create a subscription object in database with the same subscription ID.', async function() {
-      const res = await request(server)
+      await request(server)
         .post(`/subscription/${subscriptionId}`)
         .send(subscriptionData)
         .set('Authorization', `Bearer ${adminUser.token}`)
@@ -109,7 +109,7 @@ describe('Subscription API calls', function() {
       await deleteSubscription();
     });
     it('it should not get a subscription object if user is not loged.', async function() {
-      const res = await request(server)
+      await request(server)
         .get(`/subscription/${subscriptionId}`)
         .set('Accept', 'application/json')
         .expect('Content-Type', /json/)
@@ -117,7 +117,7 @@ describe('Subscription API calls', function() {
     });
 
     it('it should not get a subscription object in database if user is not admin.', async function() {
-      const res = await request(server)
+      await request(server)
         .get(`/subscription/${subscriptionId}`)
         .set('Authorization', `Bearer ${user.token}`)
         .set('Accept', 'application/json')
@@ -178,7 +178,7 @@ describe('Subscription API calls', function() {
 
     it('it should not update a subscription object in database if user is not loged.', async function() {
       const mockSubscriberData = helper.subscriptionData;
-      const res = await request(server)
+      await request(server)
         .put(`/subscription/${subscriptionId}`)
         .send(mockSubscriberData)
         .set('Accept', 'application/json')
@@ -188,7 +188,7 @@ describe('Subscription API calls', function() {
 
     it('it should not update a subscription object in database if user is not admin.', async function() {
       const mockSubscriberData = helper.subscriptionData;
-      const res = await request(server)
+      await request(server)
         .put(`/subscription/${subscriptionId}`)
         .send(mockSubscriberData)
         .set('Authorization', `Bearer ${user.token}`)
@@ -263,7 +263,7 @@ describe('Subscription API calls', function() {
     });
 
     it('it should not DELETE a subscription object in database if user is not loged.', async function() {
-      const res = await request(server)
+      await request(server)
         .delete(`/subscription/${subscriptionId}`)
         .set('Accept', 'application/json')
         .expect('Content-Type', /json/)
@@ -271,7 +271,7 @@ describe('Subscription API calls', function() {
     });
 
     it('it should not DELETE a subscription object in database if user is not admin.', async function() {
-      const res = await request(server)
+      await request(server)
         .delete(`/subscription/${subscriptionId}`)
         .set('Authorization', `Bearer ${user.token}`)
         .set('Accept', 'application/json')
@@ -308,7 +308,7 @@ describe('Subscription API calls', function() {
       await deleteSubscription();
     });
     it('it should list subscriptions if user is not loged.', async function() {
-      const res = await request(server)
+      await request(server)
         .get(`/subscription/list`)
         .set('Accept', 'application/json')
         .expect('Content-Type', /json/)
@@ -345,7 +345,7 @@ describe('Subscription API calls', function() {
       await deleteSubscription();
     });
     it('it should not synchronize subscriptions if user is not loged.', async function() {
-      const res = await request(server)
+      await request(server)
         .get(`/subscription/synchronize`)
         .set('Accept', 'application/json')
         .expect('Content-Type', /json/)

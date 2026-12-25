@@ -101,7 +101,7 @@ async function getCommunicator(req, res) {
 
 async function updateCommunicator(req, res) {
   const id = req.swagger.params.id.value;
-  let communicator = null;
+  let communicator;
   try {
     communicator = await Communicator.findById(id).exec();
     // 404 instead of 403 for non-owners: the client logs the user out on any 403.

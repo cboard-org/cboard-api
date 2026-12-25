@@ -1,4 +1,3 @@
-const crypto = require('crypto');
 const { createBlockBlobFromText } = require('./blob');
 const config = require('../../config');
 
@@ -151,7 +150,7 @@ async function convertBase64ToBlob(base64String, containerName = BLOB_CONTAINER_
     };
     
     const fileName = getFilename(tile, extension, tileId);
-    const [blobResult, fileUrl] = await createBlockBlobFromText(
+    const [, fileUrl] = await createBlockBlobFromText(
       containerName,
       fileName,
       file,
