@@ -16,8 +16,7 @@ describe('Subscriber API calls', function() {
   } = helper.subscriber;
 
   before(async function() {
-    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
-    server = require('../../app'); //register mocks before require the original dependency
+    server = require('../../app');
     user = await helper.prepareUser(server, {
       role: 'user',
       email: helper.generateEmail(),
@@ -25,7 +24,6 @@ describe('Subscriber API calls', function() {
   });
 
   after(async function() {
-    helper.prepareNodemailerMock(true); //disable mockery
     await helper.deleteMochaUsers();
   });
 
@@ -123,7 +121,7 @@ describe('Subscriber API calls', function() {
 
     it('it should not creates a transaction field if user is not registered', async function() {
       const mockTransactionData = transactionData;
-      const res = await request(server)
+      await request(server)
         .post(`/subscriber/${subscriber._id}/transaction`)
         .send(mockTransactionData)
         .set('Accept', 'application/json')
@@ -287,13 +285,12 @@ describe('Subscriber API calls', function() {
   });
 
   describe('get /subscriber/${subscriber.userId}', function() {
-    let subscriber;
     let diferentUser;
     let adminUser;
     before(async function() {
-      subscriber = await createSubscriber(user.userId);
+      await createSubscriber(user.userId);
 
-      const server = require('../../app'); //register mocks before require the original dependency
+      const server = require('../../app');
       diferentUser = await helper.prepareUser(server, {
         role: 'user',
         email: helper.generateEmail(),
@@ -426,6 +423,8 @@ describe('Subscriber API calls', function() {
   describe('patch /subscriber/${subscriberId}', function() {
     const { subscriberData: newSubscriberData } = helper.subscriber;
     const { mockPurchaseTokenVerification } = helper.subscriber;
+    let subscriber;
+    let diferentUser;
     before(async function() {
       subscriber = await createSubscriber(user.userId);
 
@@ -502,7 +501,7 @@ describe('Subscriber API calls', function() {
         },
         transaction: null,
       };
-      const res = await request(server)
+      await request(server)
         .patch(`/subscriber/${subscriber._id}`)
         .send(subscriberData)
         .set('Authorization', `Bearer ${user.token}`)
@@ -567,7 +566,7 @@ describe('Subscriber API calls', function() {
     });
 
     it('it should not delete a subscriber if auth is not present', async function() {
-      const res = await request(server)
+      await request(server)
         .delete(`/subscriber/${subscriber._id}`)
         .set('Accept', 'application/json')
         .expect('Content-Type', /json/)
@@ -575,7 +574,7 @@ describe('Subscriber API calls', function() {
     });
 
     it('it should not delete a subscriber if user is not admin', async function() {
-      const res = await request(server)
+      await request(server)
         .delete(`/subscriber/${subscriber._id}`)
         .set('Accept', 'application/json')
         .set('Authorization', `Bearer ${user.token}`)

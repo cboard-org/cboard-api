@@ -1,7 +1,6 @@
 process.env.NODE_ENV = 'test';
 
 const request = require('supertest');
-const chai = require('chai');
 
 const helper = require('../helper');
 
@@ -11,8 +10,7 @@ describe('Settings API calls', function () {
   let server;
 
   before(async function () {
-    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
-    server = require('../../app'); //register mocks before require the original dependency
+    server = require('../../app');
     user = await helper.prepareUser(server, {
       role: 'user',
       email: helper.generateEmail(),
@@ -20,7 +18,6 @@ describe('Settings API calls', function () {
   });
 
   after(async function () {
-    helper.prepareNodemailerMock(true); //disable mockery
     await helper.deleteMochaUsers();
   });
 
@@ -46,7 +43,7 @@ describe('Settings API calls', function () {
     });
 
     it('it should NOT creates or updates a user s settings object in database without auth.', async function () {
-      const res = await request(server)
+      await request(server)
         .post('/settings')
         .send(helper.settingsData)
         .set('Accept', 'application/json')
@@ -57,7 +54,7 @@ describe('Settings API calls', function () {
 
   describe('GET /settings', function () {
     before(async function () {
-      const res = await request(server)
+      await request(server)
         .post('/settings')
         .send(helper.settingsData)
         .set('Authorization', `Bearer ${user.token}`)

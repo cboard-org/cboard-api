@@ -1,0 +1,48 @@
+{
+  "api/controllers/subscription.js": {
+    "no-undef": {
+      "count": 1
+    }
+  },
+  "api/controllers/user.js": {
+    "no-empty": {
+      "count": 2
+    },
+    "no-undef": {
+      "count": 5
+    },
+    "no-unused-vars": {
+      "count": 9
+    }
+  },
+  "api/helpers/appStore.js": {
+    "no-undef": {
+      "count": 3
+    }
+  },
+  "api/helpers/imageProcessor.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "api/mail/email-verification.js": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "api/models/Subscribers.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "api/models/User.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "test/controllers/subscription.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  }
+}

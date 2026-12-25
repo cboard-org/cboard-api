@@ -16,12 +16,10 @@ describe('User API calls', function () {
   let server;
 
   before(async function () {
-    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
-    server = require('../../app'); //register mocks before require the original dependency
+    server = require('../../app');
   });
 
   after(async function () {
-    helper.prepareNodemailerMock(true); //disable mockery
     await helper.deleteMochaUsers();
     await User.deleteMany({ name: 'testAlice' });
   });
@@ -47,7 +45,7 @@ describe('User API calls', function () {
         .expect('Content-Type', /json/)
         .expect(200);
 
-      userid = res.body.userid;
+      const userid = res.body.userid;
       userid.should.be.a('string');
       userid.should.not.have.string(' '); //is not recomended negate assertions
     });
@@ -506,7 +504,7 @@ describe('User API calls', function () {
 
       expect(await User.exists({ _id: user.userId })).to.not.be.null;
 
-      const res = await request(server)
+      await request(server)
         .del(`/user/${user.userId}`)
         .set('Authorization', `Bearer ${user.token}`)
         .expect(403);
@@ -526,7 +524,7 @@ describe('User API calls', function () {
 
       expect(await User.exists({ _id: user.userId })).to.not.be.null;
 
-      const res = await request(server)
+      await request(server)
         .del(`/user/${user.userId}`)
         .set('Authorization', `Bearer ${admin.token}`)
         .expect(200);

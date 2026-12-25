@@ -17,15 +17,12 @@
   "homepage": "https://www.cboard.io",
   "private": false,
   "license": "GPL-3.0-only",
-  "author": "Martin Bedouret",
-  "contributors": [
-    "Martin Bedouret <martinbedouret@gmail.com>"
-  ],
+  "author": "Martin Bedouret <martinbedouret@gmail.com>",
   "main": "app.js",
   "dependencies": {
+    "@azure/storage-blob": "^12.34.0",
     "applicationinsights": "^2.9.8",
     "axios": "^1.19.0",
-    "azure-storage": "^2.10.6",
     "bcryptjs": "^3.0.3",
     "body-parser": "2.4.0",
     "connect-mongo": "^6.0.0",
@@ -57,11 +54,15 @@
     "yamljs": "^0.3.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "chai": "^6.3.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "mocha": "^12.0.3",
-    "mockery": "^2.1.0",
+    "mongodb-memory-server-core": "^12.1.0",
     "nock": "^15.0.7",
     "nodemailer-mock": "^2.2.0",
     "nodemon": "^3.1.14",
@@ -71,13 +72,23 @@
   "scripts": {
     "dev": "nodemon app.js",
     "start": "node app.js",
+    "lint": "eslint .",
     "test": "NODE_ENV=test mocha ./test/controllers --exit",
     "prepare": "husky || true"
   },
   "lint-staged": {
-    "*.{js,json,css}": [
+    "*.js": [
+      "eslint",
+      "prettier --write"
+    ],
+    "*.{json,css}": [
       "prettier --write"
     ]
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "6.0.28"
+    }
   },
   "engines": {
     "node": "26.15.1"

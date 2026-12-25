@@ -168,7 +168,7 @@ module.exports = function(mongoose) {
    */
   var configure = function(optionsToConfigure, callback) {
     for (let key in optionsToConfigure) {
-      if (optionsToConfigure.hasOwnProperty(key)) {
+      if (Object.hasOwn(optionsToConfigure, key)) {
         options[key] = optionsToConfigure[key];
       }
     }
@@ -178,7 +178,7 @@ module.exports = function(mongoose) {
     transporter = nodemailer.createTransport(options.transportOptions);
 
     // verify connection configuration
-    transporter.verify(function(error, success) {
+    transporter.verify(function(error) {
       if (error) {
         console.log(error);
       } else {
