@@ -4,13 +4,14 @@
     "Recorded by running the code of each release against this API on MongoDB 6.0:",
     "the first device signs in and edits, a second device signs in, and each sees what the other did.",
     "A step lists the releases that sent this request and got this answer. Their bodies were the same, ids made on the device and dates aside.",
-    "A request that only reads or updates, repeated with the same keys and the same answer, is listed once.",
+    "A request that only reads or updates, sent again with the same body (ids and dates aside) and answered the same way, is listed once.",
     "origin \"recorded\": the release produced the request itself; board saves start from a port of its board screen handler.",
     "origin \"recorded, argument written from reading\": the release sent it, with an argument written from its settings screens.",
     "expect.body names an entry of \"answers\": the keys of the answer and the type of each value.",
-    "A list is given by the kinds of item in it, without a kind whose keys another kind also has.",
+    "A list is given by the kinds of item in it: each kind must still have an item like it, and each item must be like one of them.",
     "tilesSent: the board had that many tiles; one of each kind is kept, and every tile that points at a saved board.",
-    "{{email}}, {{password}}, {{userId}} and {{token}} come from the test account; the other {{names}} are ids saved from earlier answers."
+    "{{email}}, {{password}}, {{userId}} and {{token}} come from the test account; the other {{names}} are ids saved from earlier answers.",
+    "token \"expired\": a token of the account that has run out. The recording sent a text that is no token; the API answered both the same way."
   ],
   "releases": {
     "1.38.4": "918fd1212",
@@ -353,6 +354,30 @@
     {
       "flow": "device 1: add a folder to a saved board",
       "origin": "recorded",
+      "releases": ["1.38.4", "1.40.1", "1.42.5", "1.43.0-rc.7"],
+      "method": "PUT",
+      "path": "/communicator/{{communicator}}",
+      "token": "valid",
+      "body": {
+        "id": "{{communicator}}",
+        "name": "Cboard's Communicator",
+        "description": "Cboard's default communicator",
+        "author": "cboard mocha test",
+        "email": "{{email}}",
+        "rootBoard": "{{board}}",
+        "boards": ["{{board}}", "{{folder}}"],
+        "defaultBoardsIncluded": [
+          { "nameOnJSON": "advanced", "homeBoard": "{{board}}" },
+          { "nameOnJSON": "picSeePal", "homeBoard": "jjmlUcQs19" }
+        ],
+        "lastEdited": "2026-12-25T02:32:22+02:00",
+        "activeBoardId": "{{board}}"
+      },
+      "expect": { "status": 200, "body": "PUT /communicator/:id" }
+    },
+    {
+      "flow": "device 1: add a folder to a saved board",
+      "origin": "recorded",
       "releases": ["1.40.1", "1.42.5", "1.43.0-rc.7"],
       "method": "PUT",
       "path": "/board/{{board}}",
@@ -470,10 +495,174 @@
         ],
         "caption": "/symbols/cboard/cboardRoot.png",
         "locale": "en-US",
+        "lastEdited": "2026-12-25T02:32:08+02:00"
+      },
+      "tilesSent": 31,
+      "expect": { "status": 200, "body": "PUT /board/:id" }
+    },
+    {
+      "flow": "device 1: add a folder to a saved board",
+      "origin": "recorded",
+      "releases": ["1.38.4"],
+      "method": "PUT",
+      "path": "/board/{{board}}",
+      "token": "valid",
+      "body": {
+        "id": "{{board}}",
+        "name": "Cboard Classic Home",
+        "nameKey": "cboard.board.home",
+        "author": "cboard mocha test",
+        "description": "rootBoardDescription",
+        "email": "{{email}}",
+        "isPublic": false,
+        "hidden": false,
+        "tiles": [
+          {
+            "labelKey": "cboard.symbol.yes",
+            "image": "/symbols/mulberry/correct.svg",
+            "id": "HJVQMR9pX5F-",
+            "backgroundColor": "rgb(255, 241, 118)"
+          },
+          {
+            "labelKey": "cboard.symbol.quickChat",
+            "image": "/symbols/cboard/speech_bubble.svg",
+            "loadBoard": "BJgYav2vp-",
+            "id": "S1LQGA9p7qK-",
+            "backgroundColor": "rgb(187, 222, 251)"
+          },
+          {
+            "id": "rkyfmFYbJ",
+            "label": "recorded tile, edited",
+            "labelKey": "",
+            "vocalization": "",
+            "image": "/symbols/mulberry/yes.svg",
+            "loadBoard": "",
+            "sound": "",
+            "type": "button",
+            "backgroundColor": "#fff176",
+            "linkedBoard": false
+          },
+          {
+            "id": "TUU7csEGik",
+            "label": "recorded folder",
+            "labelKey": "",
+            "vocalization": "",
+            "image": "",
+            "loadBoard": "{{folder}}",
+            "sound": "",
+            "type": "folder",
+            "backgroundColor": "#bbdefb",
+            "linkedBoard": false
+          }
+        ],
+        "caption": "/symbols/cboard/cboardRoot.png",
+        "locale": "en-US",
         "lastEdited": "2026-12-25T02:32:08+02:00",
         "markToUpdate": true
       },
       "tilesSent": 31,
+      "expect": { "status": 200, "body": "PUT /board/:id" }
+    },
+    {
+      "flow": "device 1: delete a tile on a saved board",
+      "origin": "recorded",
+      "releases": ["1.40.1", "1.42.5", "1.43.0-rc.7"],
+      "method": "PUT",
+      "path": "/board/{{board}}",
+      "token": "valid",
+      "body": {
+        "id": "{{board}}",
+        "name": "Cboard Classic Home",
+        "nameKey": "cboard.board.home",
+        "author": "cboard mocha test",
+        "description": "rootBoardDescription",
+        "email": "{{email}}",
+        "isPublic": false,
+        "hidden": false,
+        "tiles": [
+          {
+            "labelKey": "cboard.symbol.yes",
+            "image": "/symbols/mulberry/correct.svg",
+            "id": "HJVQMR9pX5F-",
+            "backgroundColor": "rgb(255, 241, 118)"
+          },
+          {
+            "labelKey": "cboard.symbol.quickChat",
+            "image": "/symbols/cboard/speech_bubble.svg",
+            "loadBoard": "BJgYav2vp-",
+            "id": "S1LQGA9p7qK-",
+            "backgroundColor": "rgb(187, 222, 251)"
+          },
+          {
+            "id": "xpXEoU8gg7",
+            "label": "recorded folder",
+            "labelKey": "",
+            "vocalization": "",
+            "image": "",
+            "loadBoard": "{{folder}}",
+            "sound": "",
+            "type": "folder",
+            "backgroundColor": "#bbdefb",
+            "linkedBoard": false
+          }
+        ],
+        "caption": "/symbols/cboard/cboardRoot.png",
+        "locale": "en-US",
+        "lastEdited": "2026-12-25T00:32:22.000Z",
+        "markToUpdate": false
+      },
+      "tilesSent": 30,
+      "expect": { "status": 200, "body": "PUT /board/:id" }
+    },
+    {
+      "flow": "device 1: delete a tile on a saved board",
+      "origin": "recorded",
+      "releases": ["1.38.4"],
+      "method": "PUT",
+      "path": "/board/{{board}}",
+      "token": "valid",
+      "body": {
+        "id": "{{board}}",
+        "name": "Cboard Classic Home",
+        "nameKey": "cboard.board.home",
+        "author": "cboard mocha test",
+        "description": "rootBoardDescription",
+        "email": "{{email}}",
+        "isPublic": false,
+        "hidden": false,
+        "tiles": [
+          {
+            "labelKey": "cboard.symbol.yes",
+            "image": "/symbols/mulberry/correct.svg",
+            "id": "HJVQMR9pX5F-",
+            "backgroundColor": "rgb(255, 241, 118)"
+          },
+          {
+            "labelKey": "cboard.symbol.quickChat",
+            "image": "/symbols/cboard/speech_bubble.svg",
+            "loadBoard": "BJgYav2vp-",
+            "id": "S1LQGA9p7qK-",
+            "backgroundColor": "rgb(187, 222, 251)"
+          },
+          {
+            "id": "TUU7csEGik",
+            "label": "recorded folder",
+            "labelKey": "",
+            "vocalization": "",
+            "image": "",
+            "loadBoard": "{{folder}}",
+            "sound": "",
+            "type": "folder",
+            "backgroundColor": "#bbdefb",
+            "linkedBoard": false
+          }
+        ],
+        "caption": "/symbols/cboard/cboardRoot.png",
+        "locale": "en-US",
+        "lastEdited": "2026-12-25T02:32:08+02:00",
+        "markToUpdate": false
+      },
+      "tilesSent": 30,
       "expect": { "status": 200, "body": "PUT /board/:id" }
     },
     {
@@ -484,6 +673,64 @@
       "path": "/board/sync/{{email}}",
       "token": "valid",
       "expect": { "status": 200, "body": "GET /board/sync/:email (2)" }
+    },
+    {
+      "flow": "device 1: back online: load account data",
+      "origin": "recorded",
+      "releases": ["1.40.1", "1.42.5", "1.43.0-rc.7"],
+      "method": "PUT",
+      "path": "/board/{{board}}",
+      "token": "valid",
+      "body": {
+        "id": "{{board}}",
+        "name": "Cboard Classic Home",
+        "nameKey": "cboard.board.home",
+        "author": "cboard mocha test",
+        "description": "rootBoardDescription",
+        "email": "{{email}}",
+        "isPublic": false,
+        "hidden": false,
+        "tiles": [
+          {
+            "labelKey": "cboard.symbol.yes",
+            "image": "/symbols/mulberry/correct.svg",
+            "id": "HJVQMR9pX5F-",
+            "backgroundColor": "rgb(255, 241, 118)",
+            "label": "edited offline"
+          },
+          {
+            "labelKey": "symbol.descriptiveState.no",
+            "image": "/symbols/mulberry/no.svg",
+            "id": "SkBQMRqpX5t-",
+            "backgroundColor": "rgb(255, 241, 118)"
+          },
+          {
+            "labelKey": "cboard.symbol.quickChat",
+            "image": "/symbols/cboard/speech_bubble.svg",
+            "loadBoard": "BJgYav2vp-",
+            "id": "S1LQGA9p7qK-",
+            "backgroundColor": "rgb(187, 222, 251)"
+          },
+          {
+            "id": "xpXEoU8gg7",
+            "label": "recorded folder",
+            "labelKey": "",
+            "vocalization": "",
+            "image": "",
+            "loadBoard": "{{folder}}",
+            "sound": "",
+            "type": "folder",
+            "backgroundColor": "#bbdefb",
+            "linkedBoard": false
+          }
+        ],
+        "caption": "/symbols/cboard/cboardRoot.png",
+        "locale": "en-US",
+        "lastEdited": "2026-12-25T02:32:22+02:00",
+        "markToUpdate": false
+      },
+      "tilesSent": 31,
+      "expect": { "status": 200, "body": "PUT /board/:id (2)" }
     },
     {
       "flow": "device 1: back online: load account data",
@@ -507,6 +754,100 @@
       },
       "save": { "offlineFolder": "id" },
       "expect": { "status": 200, "body": "POST /board (2)" }
+    },
+    {
+      "flow": "device 1: back online: load account data",
+      "origin": "recorded",
+      "releases": ["1.40.1", "1.42.5", "1.43.0-rc.7"],
+      "method": "PUT",
+      "path": "/communicator/{{communicator}}",
+      "token": "valid",
+      "body": {
+        "id": "{{communicator}}",
+        "name": "Cboard's Communicator",
+        "description": "Cboard's default communicator",
+        "author": "cboard mocha test",
+        "email": "{{email}}",
+        "rootBoard": "{{board}}",
+        "boards": ["{{board}}", "{{folder}}", "{{offlineFolder}}"],
+        "defaultBoardsIncluded": [
+          { "nameOnJSON": "advanced", "homeBoard": "{{board}}" },
+          { "nameOnJSON": "picSeePal", "homeBoard": "jjmlUcQs19" }
+        ],
+        "lastEdited": "2026-12-25T02:32:23+02:00",
+        "activeBoardId": "{{board}}"
+      },
+      "expect": { "status": 200, "body": "PUT /communicator/:id" }
+    },
+    {
+      "flow": "device 1: back online: load account data",
+      "origin": "recorded",
+      "releases": ["1.40.1", "1.42.5", "1.43.0-rc.7"],
+      "method": "PUT",
+      "path": "/board/{{board}}",
+      "token": "valid",
+      "body": {
+        "id": "{{board}}",
+        "name": "Cboard Classic Home",
+        "nameKey": "cboard.board.home",
+        "author": "cboard mocha test",
+        "description": "rootBoardDescription",
+        "email": "{{email}}",
+        "isPublic": false,
+        "hidden": false,
+        "tiles": [
+          {
+            "labelKey": "cboard.symbol.yes",
+            "image": "/symbols/mulberry/correct.svg",
+            "id": "HJVQMR9pX5F-",
+            "backgroundColor": "rgb(255, 241, 118)",
+            "label": "edited offline"
+          },
+          {
+            "labelKey": "symbol.descriptiveState.no",
+            "image": "/symbols/mulberry/no.svg",
+            "id": "SkBQMRqpX5t-",
+            "backgroundColor": "rgb(255, 241, 118)"
+          },
+          {
+            "labelKey": "cboard.symbol.quickChat",
+            "image": "/symbols/cboard/speech_bubble.svg",
+            "loadBoard": "BJgYav2vp-",
+            "id": "S1LQGA9p7qK-",
+            "backgroundColor": "rgb(187, 222, 251)"
+          },
+          {
+            "id": "xpXEoU8gg7",
+            "label": "recorded folder",
+            "labelKey": "",
+            "vocalization": "",
+            "image": "",
+            "loadBoard": "{{folder}}",
+            "sound": "",
+            "type": "folder",
+            "backgroundColor": "#bbdefb",
+            "linkedBoard": false
+          },
+          {
+            "id": "s5LF1nntTp",
+            "label": "offline folder",
+            "labelKey": "",
+            "vocalization": "",
+            "image": "",
+            "loadBoard": "{{offlineFolder}}",
+            "sound": "",
+            "type": "folder",
+            "backgroundColor": "#bbdefb",
+            "linkedBoard": false
+          }
+        ],
+        "caption": "/symbols/cboard/cboardRoot.png",
+        "locale": "en-US",
+        "lastEdited": "2026-12-25T00:32:23.000Z",
+        "markToUpdate": true
+      },
+      "tilesSent": 31,
+      "expect": { "status": 200, "body": "PUT /board/:id (2)" }
     },
     {
       "flow": "device 1: back online: load account data",
@@ -701,6 +1042,70 @@
       "origin": "recorded",
       "releases": ["1.40.1", "1.42.5", "1.43.0-rc.7"],
       "method": "PUT",
+      "path": "/board/{{board}}",
+      "token": "valid",
+      "body": {
+        "id": "{{board}}",
+        "name": "Cboard Classic Home",
+        "nameKey": "cboard.board.home",
+        "author": "cboard mocha test",
+        "description": "rootBoardDescription",
+        "email": "{{email}}",
+        "isPublic": false,
+        "hidden": false,
+        "tiles": [
+          {
+            "labelKey": "cboard.symbol.yes",
+            "image": "/symbols/mulberry/correct.svg",
+            "id": "HJVQMR9pX5F-",
+            "backgroundColor": "rgb(255, 241, 118)",
+            "label": "edited offline"
+          },
+          {
+            "labelKey": "cboard.symbol.quickChat",
+            "image": "/symbols/cboard/speech_bubble.svg",
+            "loadBoard": "BJgYav2vp-",
+            "id": "S1LQGA9p7qK-",
+            "backgroundColor": "rgb(187, 222, 251)"
+          },
+          {
+            "id": "xpXEoU8gg7",
+            "label": "recorded folder",
+            "labelKey": "",
+            "vocalization": "",
+            "image": "",
+            "loadBoard": "{{folder}}",
+            "sound": "",
+            "type": "folder",
+            "backgroundColor": "#bbdefb",
+            "linkedBoard": false
+          },
+          {
+            "id": "s5LF1nntTp",
+            "label": "offline folder",
+            "labelKey": "",
+            "vocalization": "",
+            "image": "",
+            "loadBoard": "{{offlineFolder}}",
+            "sound": "",
+            "type": "folder",
+            "backgroundColor": "#bbdefb",
+            "linkedBoard": false
+          }
+        ],
+        "caption": "/symbols/cboard/cboardRoot.png",
+        "locale": "en-US",
+        "lastEdited": "2026-12-25T00:32:23.000Z",
+        "markToUpdate": false
+      },
+      "tilesSent": 31,
+      "expect": { "status": 200, "body": "PUT /board/:id (3)" }
+    },
+    {
+      "flow": "device 1: edit a board the other device also has",
+      "origin": "recorded",
+      "releases": ["1.40.1", "1.42.5", "1.43.0-rc.7"],
+      "method": "PUT",
       "path": "/communicator/{{communicator}}",
       "token": "valid",
       "body": {
@@ -720,6 +1125,58 @@
         "activeBoardId": "{{board}}"
       },
       "expect": { "status": 200, "body": "PUT /communicator/:id" }
+    },
+    {
+      "flow": "device 1: edit a board the other device also has",
+      "origin": "recorded",
+      "releases": ["1.38.4"],
+      "method": "PUT",
+      "path": "/board/{{board}}",
+      "token": "valid",
+      "body": {
+        "id": "{{board}}",
+        "name": "Cboard Classic Home",
+        "nameKey": "cboard.board.home",
+        "author": "cboard mocha test",
+        "description": "rootBoardDescription",
+        "email": "{{email}}",
+        "isPublic": false,
+        "hidden": false,
+        "tiles": [
+          {
+            "labelKey": "cboard.symbol.yes",
+            "image": "/symbols/mulberry/correct.svg",
+            "id": "HJVQMR9pX5F-",
+            "backgroundColor": "rgb(255, 241, 118)",
+            "label": "edited offline"
+          },
+          {
+            "labelKey": "cboard.symbol.quickChat",
+            "image": "/symbols/cboard/speech_bubble.svg",
+            "loadBoard": "BJgYav2vp-",
+            "id": "S1LQGA9p7qK-",
+            "backgroundColor": "rgb(187, 222, 251)"
+          },
+          {
+            "id": "TUU7csEGik",
+            "label": "recorded folder",
+            "labelKey": "",
+            "vocalization": "",
+            "image": "",
+            "loadBoard": "{{folder}}",
+            "sound": "",
+            "type": "folder",
+            "backgroundColor": "#bbdefb",
+            "linkedBoard": false
+          }
+        ],
+        "caption": "/symbols/cboard/cboardRoot.png",
+        "locale": "en-US",
+        "lastEdited": "2026-12-25T02:32:09+02:00",
+        "markToUpdate": false
+      },
+      "tilesSent": 31,
+      "expect": { "status": 200, "body": "PUT /board/:id (3)" }
     },
     {
       "flow": "device 1: edit a board the other device also has",
@@ -755,6 +1212,15 @@
       "token": "valid",
       "body": { "ids": ["{{board}}"] },
       "expect": { "status": 200, "body": "POST /board/byids" }
+    },
+    {
+      "flow": "device 2: load account data after the other device edited",
+      "origin": "recorded",
+      "releases": ["1.38.4"],
+      "method": "GET",
+      "path": "/board/byemail/{{email}}?page=1&limit=500&offset=0&sort=-_id&search=",
+      "token": "valid",
+      "expect": { "status": 200, "body": "GET /board/byemail/:email (3)" }
     },
     {
       "flow": "device 2: delete a board",
@@ -855,12 +1321,21 @@
       "expect": { "status": 200, "body": "POST /board/byids (2)" }
     },
     {
+      "flow": "device 1: load account data after the other device deleted",
+      "origin": "recorded",
+      "releases": ["1.38.4"],
+      "method": "GET",
+      "path": "/board/byemail/{{email}}?page=1&limit=500&offset=0&sort=-_id&search=",
+      "token": "valid",
+      "expect": { "status": 200, "body": "GET /board/byemail/:email (4)" }
+    },
+    {
       "flow": "device 2: token no longer valid",
       "origin": "recorded",
       "releases": ["1.38.4", "1.40.1", "1.42.5", "1.43.0-rc.7"],
       "method": "GET",
       "path": "/user/{{userId}}",
-      "token": "invalid",
+      "token": "expired",
       "expect": { "status": 403, "body": "GET /user/:id 403" }
     }
   ],
@@ -967,6 +1442,19 @@
           "sound": "string",
           "type": "string",
           "vocalization": "string"
+        },
+        {
+          "backgroundColor": "string",
+          "id": "string",
+          "image": "string",
+          "labelKey": "string",
+          "loadBoard": "string"
+        },
+        {
+          "backgroundColor": "string",
+          "id": "string",
+          "image": "string",
+          "labelKey": "string"
         }
       ]
     },
@@ -1015,6 +1503,19 @@
           "sound": "string",
           "type": "string",
           "vocalization": "string"
+        },
+        {
+          "backgroundColor": "string",
+          "id": "string",
+          "image": "string",
+          "labelKey": "string",
+          "loadBoard": "string"
+        },
+        {
+          "backgroundColor": "string",
+          "id": "string",
+          "image": "string",
+          "labelKey": "string"
         }
       ]
     },
@@ -1051,6 +1552,56 @@
     "GET /board/sync/:email (2)": {
       "data": [{ "id": "string", "lastEdited": "string" }],
       "total": "number"
+    },
+    "PUT /board/:id (2)": {
+      "accessGateCode": "null",
+      "author": "string",
+      "caption": "string",
+      "cellSize": "string",
+      "description": "string",
+      "email": "string",
+      "format": "string",
+      "id": "string",
+      "isFixed": "boolean",
+      "isLocalUpdateNeeded": "boolean",
+      "isPublic": "boolean",
+      "lastEdited": "string",
+      "locale": "string",
+      "name": "string",
+      "tiles": [
+        {
+          "backgroundColor": "string",
+          "id": "string",
+          "image": "string",
+          "label": "string",
+          "labelKey": "string",
+          "linkedBoard": "boolean",
+          "loadBoard": "string",
+          "sound": "string",
+          "type": "string",
+          "vocalization": "string"
+        },
+        {
+          "backgroundColor": "string",
+          "id": "string",
+          "image": "string",
+          "label": "string",
+          "labelKey": "string"
+        },
+        {
+          "backgroundColor": "string",
+          "id": "string",
+          "image": "string",
+          "labelKey": "string",
+          "loadBoard": "string"
+        },
+        {
+          "backgroundColor": "string",
+          "id": "string",
+          "image": "string",
+          "labelKey": "string"
+        }
+      ]
     },
     "GET /communicator/byemail/:email (2)": {
       "data": [
@@ -1092,6 +1643,22 @@
           "lastEdited": "string",
           "locale": "string",
           "name": "string",
+          "tiles": []
+        },
+        {
+          "accessGateCode": "null",
+          "author": "string",
+          "caption": "string",
+          "cellSize": "string",
+          "description": "string",
+          "email": "string",
+          "format": "string",
+          "id": "string",
+          "isFixed": "boolean",
+          "isPublic": "boolean",
+          "lastEdited": "string",
+          "locale": "string",
+          "name": "string",
           "tiles": [
             {
               "backgroundColor": "string",
@@ -1104,6 +1671,19 @@
               "sound": "string",
               "type": "string",
               "vocalization": "string"
+            },
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "labelKey": "string",
+              "loadBoard": "string"
+            },
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "labelKey": "string"
             }
           ]
         }
@@ -1331,6 +1911,22 @@
           "lastEdited": "string",
           "locale": "string",
           "name": "string",
+          "tiles": []
+        },
+        {
+          "accessGateCode": "null",
+          "author": "string",
+          "caption": "string",
+          "cellSize": "string",
+          "description": "string",
+          "email": "string",
+          "format": "string",
+          "id": "string",
+          "isFixed": "boolean",
+          "isPublic": "boolean",
+          "lastEdited": "string",
+          "locale": "string",
+          "name": "string",
           "tiles": [
             {
               "backgroundColor": "string",
@@ -1343,6 +1939,26 @@
               "sound": "string",
               "type": "string",
               "vocalization": "string"
+            },
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "label": "string",
+              "labelKey": "string"
+            },
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "labelKey": "string",
+              "loadBoard": "string"
+            },
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "labelKey": "string"
             }
           ]
         }
@@ -1430,6 +2046,22 @@
           "lastEdited": "string",
           "locale": "string",
           "name": "string",
+          "tiles": []
+        },
+        {
+          "accessGateCode": "null",
+          "author": "string",
+          "caption": "string",
+          "cellSize": "string",
+          "description": "string",
+          "email": "string",
+          "format": "string",
+          "id": "string",
+          "isFixed": "boolean",
+          "isPublic": "boolean",
+          "lastEdited": "string",
+          "locale": "string",
+          "name": "string",
           "tiles": [
             {
               "backgroundColor": "string",
@@ -1442,6 +2074,19 @@
               "sound": "string",
               "type": "string",
               "vocalization": "string"
+            },
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "labelKey": "string",
+              "loadBoard": "string"
+            },
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "labelKey": "string"
             }
           ]
         }
@@ -1509,6 +2154,50 @@
       "updatedAt": "string"
     },
     "GET /board/:id 401": { "message": "string" },
+    "PUT /board/:id (3)": {
+      "accessGateCode": "null",
+      "author": "string",
+      "caption": "string",
+      "cellSize": "string",
+      "description": "string",
+      "email": "string",
+      "format": "string",
+      "id": "string",
+      "isFixed": "boolean",
+      "isLocalUpdateNeeded": "boolean",
+      "isPublic": "boolean",
+      "lastEdited": "string",
+      "locale": "string",
+      "name": "string",
+      "tiles": [
+        {
+          "backgroundColor": "string",
+          "id": "string",
+          "image": "string",
+          "label": "string",
+          "labelKey": "string",
+          "linkedBoard": "boolean",
+          "loadBoard": "string",
+          "sound": "string",
+          "type": "string",
+          "vocalization": "string"
+        },
+        {
+          "backgroundColor": "string",
+          "id": "string",
+          "image": "string",
+          "label": "string",
+          "labelKey": "string"
+        },
+        {
+          "backgroundColor": "string",
+          "id": "string",
+          "image": "string",
+          "labelKey": "string",
+          "loadBoard": "string"
+        }
+      ]
+    },
     "POST /board/byids": {
       "data": [
         {
@@ -1537,10 +2226,93 @@
               "sound": "string",
               "type": "string",
               "vocalization": "string"
+            },
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "label": "string",
+              "labelKey": "string"
+            },
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "labelKey": "string",
+              "loadBoard": "string"
             }
           ]
         }
       ],
+      "total": "number"
+    },
+    "GET /board/byemail/:email (3)": {
+      "data": [
+        {
+          "accessGateCode": "null",
+          "author": "string",
+          "caption": "string",
+          "cellSize": "string",
+          "description": "string",
+          "email": "string",
+          "format": "string",
+          "id": "string",
+          "isFixed": "boolean",
+          "isPublic": "boolean",
+          "lastEdited": "string",
+          "locale": "string",
+          "name": "string",
+          "tiles": []
+        },
+        {
+          "accessGateCode": "null",
+          "author": "string",
+          "caption": "string",
+          "cellSize": "string",
+          "description": "string",
+          "email": "string",
+          "format": "string",
+          "id": "string",
+          "isFixed": "boolean",
+          "isPublic": "boolean",
+          "lastEdited": "string",
+          "locale": "string",
+          "name": "string",
+          "tiles": [
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "label": "string",
+              "labelKey": "string",
+              "linkedBoard": "boolean",
+              "loadBoard": "string",
+              "sound": "string",
+              "type": "string",
+              "vocalization": "string"
+            },
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "label": "string",
+              "labelKey": "string"
+            },
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "labelKey": "string",
+              "loadBoard": "string"
+            }
+          ]
+        }
+      ],
+      "limit": "number",
+      "offset": "number",
+      "page": "number",
+      "search": "string",
+      "sort": "string",
       "total": "number"
     },
     "DELETE /board/:id": {
@@ -1562,6 +2334,59 @@
     "PUT /board/:id 404": { "message": "string" },
     "DELETE /board/:id 404": { "error": "string", "message": "string" },
     "POST /board/byids (2)": { "data": [], "total": "number" },
+    "GET /board/byemail/:email (4)": {
+      "data": [
+        {
+          "accessGateCode": "null",
+          "author": "string",
+          "caption": "string",
+          "cellSize": "string",
+          "description": "string",
+          "email": "string",
+          "format": "string",
+          "id": "string",
+          "isFixed": "boolean",
+          "isPublic": "boolean",
+          "lastEdited": "string",
+          "locale": "string",
+          "name": "string",
+          "tiles": [
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "label": "string",
+              "labelKey": "string",
+              "linkedBoard": "boolean",
+              "loadBoard": "string",
+              "sound": "string",
+              "type": "string",
+              "vocalization": "string"
+            },
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "label": "string",
+              "labelKey": "string"
+            },
+            {
+              "backgroundColor": "string",
+              "id": "string",
+              "image": "string",
+              "labelKey": "string",
+              "loadBoard": "string"
+            }
+          ]
+        }
+      ],
+      "limit": "number",
+      "offset": "number",
+      "page": "number",
+      "search": "string",
+      "sort": "string",
+      "total": "number"
+    },
     "GET /user/:id 403": { "message": "string" }
   }
 }

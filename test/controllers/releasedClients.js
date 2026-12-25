@@ -2,8 +2,10 @@ process.env.NODE_ENV = 'test';
 
 const request = require('supertest');
 const chai = require('chai');
+const jwt = require('jsonwebtoken');
 
 const helper = require('../helper');
+const config = require('../../config');
 const Board = require('../../api/models/Board');
 const Communicator = require('../../api/models/Communicator');
 const catalogue = require('../fixtures/released-clients.json');
@@ -13,11 +15,26 @@ chai.should();
 // Sends the requests that released clients send and checks that each answer
 // still has the status, the keys and the value types those clients got. Old
 // releases stay in use, so what an answer loses here, it loses for them too.
-// A new key passes: no released client reads it. When an answer changes on
-// purpose, check the releases listed on its step, then update its entry under
-// "answers" in the fixture.
+// A new key passes: no released client reads it. A list item unlike the ones
+// recorded does not: they read every item. When an answer changes on purpose,
+// check the releases listed on its step, then update its entry under "answers"
+// in the fixture.
 
 const INVALID_TOKEN = 'not.a.valid.token';
+
+// A token of the account that has run out, which is how the token of a
+// released client stops working.
+function expiredToken({ email, userId }) {
+  return jwt.sign(
+    {
+      email,
+      id: userId,
+      issuer: config.jwt.issuer,
+      exp: Math.floor(Date.now() / 1000) - 60,
+    },
+    config.jwt.secret,
+  );
+}
 
 // The keys of an answer and the type of each value, so that two answers can be
 // compared without their ids and dates.
@@ -34,17 +51,25 @@ function shapeOf(value) {
   return typeof value;
 }
 
-// Where an answer no longer has what the recorded one had: a key that is gone,
-// a value of another type, or a kind of list item that no item is like now.
+// Where an answer no longer has what the recorded one had: a key that is gone
+// or a value of another type. In a list, each recorded kind of item must still
+// have an item like it, and each item must be like one of those kinds.
 function missing(recorded, actual, path = 'answer') {
   if (Array.isArray(recorded) !== Array.isArray(actual)) return [path];
   if (Array.isArray(recorded)) {
-    return recorded.flatMap((kind) => {
-      const closest = actual
-        .map((item) => missing(kind, item, `${path}[]`))
-        .sort((a, b) => a.length - b.length)[0];
-      return closest || [`${path}[]`];
-    });
+    const each = `${path}[]`;
+    const closest = (found) =>
+      found.sort((a, b) => a.length - b.length)[0] || [each];
+    return [
+      ...new Set([
+        ...recorded.flatMap((kind) =>
+          closest(actual.map((item) => missing(kind, item, each))),
+        ),
+        ...actual.flatMap((item) =>
+          closest(recorded.map((kind) => missing(kind, item, each))),
+        ),
+      ]),
+    ];
   }
   if (typeof recorded === 'object') {
     if (typeof actual !== 'object') return [path];
@@ -83,8 +108,12 @@ function send(server, step, known, token = step.token) {
   const call = request(server)[step.method.toLowerCase()](
     fill(step.path, known),
   );
-  if (token === 'valid') call.set('Authorization', `Bearer ${known.token}`);
-  if (token === 'invalid') call.set('Authorization', `Bearer ${INVALID_TOKEN}`);
+  const tokens = {
+    valid: known.token,
+    expired: known.expired,
+    invalid: INVALID_TOKEN,
+  };
+  if (tokens[token]) call.set('Authorization', `Bearer ${tokens[token]}`);
   return call.send(fill(step.body, known));
 }
 
@@ -118,12 +147,13 @@ describe('Requests from released clients', function () {
         });
         known.userId = user.userId;
         known.token = user.token;
+        known.expired = expiredToken(known);
       });
 
-      steps.forEach(function (step) {
+      steps.forEach(function (step, index) {
         const route = `${step.method} ${step.path.split('?')[0]}`;
 
-        it(`${step.flow}: ${route}`, async function () {
+        it(`${index + 1}. ${step.flow}: ${route}`, async function () {
           const res = await send(server, step, known);
 
           // Saved first, so that a changed answer fails this step only.
@@ -149,13 +179,16 @@ describe('Requests from released clients', function () {
           .forEach((step) => routes.set(`${step.method} ${step.path}`, step));
 
         for (const [route, step] of routes) {
-          const res = await send(server, step, known, 'invalid');
+          for (const token of ['expired', 'invalid']) {
+            const res = await send(server, step, known, token);
+            const sent = `${route} with an ${token} token`;
 
-          res.status.should.equal(403, route);
-          missing({ message: 'string' }, shapeOf(res.body)).should.deep.equal(
-            [],
-            route,
-          );
+            res.status.should.equal(403, sent);
+            missing({ message: 'string' }, shapeOf(res.body)).should.deep.equal(
+              [],
+              sent,
+            );
+          }
         }
       });
     });
