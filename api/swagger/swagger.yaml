@@ -644,6 +644,45 @@ paths:
           description: Error
           schema:
             $ref: "#/definitions/ErrorResponse"
+  /starter-pack:
+    x-swagger-router-controller: starterPack
+    get:
+      operationId: listStarterPacks
+      description: Returns starter packs without their boards or tiles.
+      responses:
+        "200":
+          description: Success
+          schema:
+            type: array
+            items:
+              $ref: "#/definitions/StarterPackSummary"
+        default:
+          description: Error
+          schema:
+            $ref: "#/definitions/ErrorResponse"
+  /starter-pack/{key}:
+    x-swagger-router-controller: starterPack
+    get:
+      operationId: getStarterPack
+      description: Returns one starter pack, including its boards.
+      parameters:
+        - name: key
+          type: string
+          in: path
+          required: true
+      responses:
+        "200":
+          description: Success
+          schema:
+            $ref: "#/definitions/StarterPack"
+        "404":
+          description: Unknown starter pack
+          schema:
+            $ref: "#/definitions/ErrorResponse"
+        default:
+          description: Error
+          schema:
+            $ref: "#/definitions/ErrorResponse"
   /me:
     x-swagger-router-controller: user
     get:
@@ -1676,6 +1715,46 @@ definitions:
         type: string
       hair:
         type: string
+  StarterPackSummary:
+    type: object
+    additionalProperties: false
+    required:
+      - key
+      - version
+      - label
+      - rootBoardId
+    properties:
+      key:
+        type: string
+      version:
+        type: integer
+      label:
+        type: string
+      rootBoardId:
+        type: string
+  StarterPack:
+    type: object
+    additionalProperties: false
+    required:
+      - key
+      - version
+      - label
+      - rootBoardId
+      - boards
+    properties:
+      key:
+        type: string
+      version:
+        type: integer
+      label:
+        type: string
+      rootBoardId:
+        type: string
+      boards:
+        type: array
+        items:
+          type: object
+          additionalProperties: true
   User:
     type: object
     required:

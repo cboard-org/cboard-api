@@ -1,5 +1,6 @@
 const LanguagesModel = require('../api/models/Languages');
 const languages = require('./laguages.json');
+const seedStarterPacks = require('./starterPacks');
 
 module.exports = async () => {
   const languagesDefaultData = await LanguagesModel.find();
@@ -13,4 +14,5 @@ module.exports = async () => {
     );
     console.log(`>>> (${languages.length}) languages seed created <<<`);
   }
+  await seedStarterPacks();
 };
