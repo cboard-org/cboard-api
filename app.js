@@ -65,6 +65,14 @@ swaggerTools.initializeMiddleware(swaggerConfig, async function (middleware) {
 
   app.use(bodyParser.json({ limit: '10mb' }));
   app.use(bodyParser.urlencoded({ extended: true, limit: '10mb' }));
+  // body-parser 2 leaves req.body undefined when it parses nothing; keep the
+  // 1.x default of an empty object so handlers can read req.body safely.
+  app.use((req, res, next) => {
+    if (req.body === undefined) {
+      req.body = {};
+    }
+    next();
+  });
   app.use(middleware.swaggerMetadata()); // needs to go BEFORE swaggerSecurity
   app.use('/docs', middleware.swaggerUi());
   app.use(

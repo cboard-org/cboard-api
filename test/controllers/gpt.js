@@ -46,6 +46,15 @@ describe('GPT API calls', function() {
         .expect(400);
     });
 
+    it('it should return error if the request has no body.', async function() {
+      const res = await request(server)
+        .post('/gpt/edit')
+        .set('Authorization', `Bearer ${user.token}`)
+        .set('Accept', 'application/json')
+        .expect('Content-Type', /json/)
+        .expect(400);
+    });
+
     it('it should improve provided phrase and return it.', async function() {
       const mockedOpenAPIResponse = {
         id: 'chatcmpl-8F8QzJKqVpNQ1',
