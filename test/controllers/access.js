@@ -21,8 +21,7 @@ describe('Access API calls', function () {
   let testBoardId2;
 
   before(async function () {
-    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
-    server = require('../../app'); //register mocks before require the original dependency
+    server = require('../../app');
   });
 
   beforeEach(async function () {
@@ -50,7 +49,6 @@ describe('Access API calls', function () {
   });
 
   after(async function () {
-    helper.prepareNodemailerMock(true); //disable mockery
     await helper.deleteMochaUsers();
     await Board.deleteMany({ author: 'cboard mocha test' });
     const clients = await AccessClient.find({ 'contact.name': /mocha test/i });

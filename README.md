@@ -142,6 +142,8 @@ The command to run the Mocha tests is simply:
 npm test
 ```
 
+The tests start their own temporary MongoDB with [mongodb-memory-server](https://github.com/typegoose/mongodb-memory-server), so you don't need a database running. The first run downloads the MongoDB binary and caches it in `~/.cache/mongodb-binaries`. The MongoDB version is set under `config.mongodbMemoryServer` in `package.json`.
+
 ## License
 
 Code - [GPLv3](https://github.com/shayc/cboard/blob/master/LICENSE)  

@@ -9,11 +9,6 @@ jobs:
         auth:
           username: cboardci
           password: $DOCKERHUB_PASSWORD
-      # Mongoose 8 / MongoDB Node driver 6 require MongoDB >= 4.2 (wire version 8).
-      - image: mongo:6.0
-        auth:
-          username: cboardci
-          password: $DOCKERHUB_PASSWORD
     working_directory: ~/repo
     steps:
       - checkout
@@ -31,6 +26,8 @@ jobs:
       - save_cache:
           paths:
             - ~/.npm
+            # MongoDB binary that mongodb-memory-server downloads for the tests.
+            - ~/.cache/mongodb-binaries
           key: npm-packages-v1-{{ .Branch }}-{{ checksum "package-lock.json" }}
       - run:
           name: Decrypt the Google auth file 

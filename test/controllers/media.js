@@ -11,12 +11,10 @@ describe('media API calls', function () {
   let server;
 
   before(async function () {
-    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
-    server = require('../../app'); //register mocks before require the original dependency
+    server = require('../../app');
   });
 
   after(async function () {
-    helper.prepareNodemailerMock(true);
     await helper.deleteMochaUsers();
   });
 
