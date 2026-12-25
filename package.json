@@ -36,7 +36,7 @@
     "express-session": "^1.17.3",
     "googleapis": "^110.0.0",
     "jsonwebtoken": "^9.0.3",
-    "moment": "2.29.4",
+    "moment": "^2.31.0",
     "mongoose": "^8.24.3",
     "morgan": "^1.11.0",
     "node-ipinfo": "^3.5.5",
