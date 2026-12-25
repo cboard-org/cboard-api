@@ -5,7 +5,7 @@ jobs:
   build:
     docker:
       # The Node version should always match what's in .nvmrc.
-      - image: cimg/node:26.5.1
+      - image: cimg/node:26.15.1
         auth:
           username: cboardci
           password: $DOCKERHUB_PASSWORD
@@ -75,7 +75,7 @@ jobs:
   image:
     docker:
       # The Node version should always match what's in .nvmrc.
-      - image: cimg/node:26.5.1
+      - image: cimg/node:26.15.1
         auth:
           username: cboardci
           password: $DOCKERHUB_PASSWORD 
