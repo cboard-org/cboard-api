@@ -37,6 +37,7 @@
     "googleapis": "^191.0.0",
     "jsonwebtoken": "^9.0.3",
     "moment": "^2.31.0",
+    "mongodb": "~7.9",
     "mongoose": "^9.13.6",
     "morgan": "^1.11.0",
     "node-ipinfo": "^4.4.0",
@@ -71,7 +72,7 @@
     "dev": "nodemon app.js",
     "start": "node app.js",
     "test": "NODE_ENV=test mocha ./test/controllers --exit",
-    "precommit": "lint-staged"
+    "prepare": "husky || true"
   },
   "lint-staged": {
     "*.{js,json,css}": [
