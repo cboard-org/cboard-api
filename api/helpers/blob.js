@@ -1,68 +1,53 @@
 const { v1: uuidv1 } = require('uuid');
-
-const azure = require('azure-storage');
-const blobService = azure.createBlobService(
-  process.env.AZURE_STORAGE_CONNECTION_STRING
-);
+const { BlobServiceClient } = require('@azure/storage-blob');
 
 module.exports = {
   createBlockBlobFromText
 };
 
-function createContainerIfNotExists(shareName) {
-  return new Promise((resolve, reject) => {
-    blobService.createContainerIfNotExists(shareName, function(error, result) {
-      if (!error) {
-        resolve(result);
-      } else {
-        reject(error);
-      }
-    });
-  });
+let blobServiceClient;
+
+// Created on first use so the app can start without storage credentials.
+function getBlobServiceClient() {
+  if (!blobServiceClient) {
+    blobServiceClient = BlobServiceClient.fromConnectionString(
+      process.env.AZURE_STORAGE_CONNECTION_STRING
+    );
+  }
+
+  return blobServiceClient;
 }
 
-// Returns [file:BlobResult, fileUrl:string]
+// Returns [uploadResponse:BlobUploadCommonResponse, fileUrl:string]
 async function createBlockBlobFromText(
   containerName,
   fileName,
   file,
   prefix = ''
 ) {
-  await createContainerIfNotExists(containerName);
+  const containerClient =
+    getBlobServiceClient().getContainerClient(containerName);
+  await containerClient.createIfNotExists();
 
   const { buffer, mimetype } = file;
 
   const options = {};
   if (mimetype && mimetype.length) {
     const cacheMaxAgeInSeconds = 31536000;
-    options.contentSettings = {
-      contentType: mimetype,
-      cacheControl: `max-age=${cacheMaxAgeInSeconds}`
+    options.blobHTTPHeaders = {
+      blobContentType: mimetype,
+      blobCacheControl: `max-age=${cacheMaxAgeInSeconds}`
     };
   }
 
   const ts = Math.round(new Date().getTime() / 1000);
-  const uuidSuffix = uuidv1()
-    .split('-')
-    .pop();
+  const uuidSuffix = uuidv1().split('-').pop();
   const finalName = `${prefix}_${ts}_${uuidSuffix}_${fileName
     .toLowerCase()
     .trim()}`;
 
-  return new Promise((resolve, reject) => {
-    blobService.createBlockBlobFromText(
-      containerName,
-      finalName,
-      buffer,
-      options,
-      function(error, file) {
-        if (error) {
-          reject(error);
-          return;
-        }
+  const blockBlobClient = containerClient.getBlockBlobClient(finalName);
+  const uploadResponse = await blockBlobClient.uploadData(buffer, options);
 
-        resolve([file, blobService.getUrl(file.container, file.name)]);
-      }
-    );
-  });
+  return [uploadResponse, blockBlobClient.url];
 }
