@@ -1,8 +1,6 @@
 const passport = require('passport');
 const { Strategy: GoogleTokenStrategy } = require('passport-google-token');
-const config = require('../../config');
 const UserController = require('../controllers/user');
-const url = require('url');
 
 const GoogleTokenStrategyConfig = {
   clientID: process.env.GOOGLE_APP_ID, //config.google.APP_ID,

@@ -96,8 +96,6 @@ boardSchema.index(
   { partialFilterExpression: { accessGateCode: { $type: 'string' } } }
 );
 
-const validatePresenceOf = value => value && value.length;
-
 /**
  * Validations
  */

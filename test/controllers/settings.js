@@ -1,7 +1,6 @@
 process.env.NODE_ENV = 'test';
 
 const request = require('supertest');
-const chai = require('chai');
 
 const helper = require('../helper');
 
@@ -46,7 +45,7 @@ describe('Settings API calls', function () {
     });
 
     it('it should NOT creates or updates a user s settings object in database without auth.', async function () {
-      const res = await request(server)
+      await request(server)
         .post('/settings')
         .send(helper.settingsData)
         .set('Accept', 'application/json')
@@ -57,7 +56,7 @@ describe('Settings API calls', function () {
 
   describe('GET /settings', function () {
     before(async function () {
-      const res = await request(server)
+      await request(server)
         .post('/settings')
         .send(helper.settingsData)
         .set('Authorization', `Bearer ${user.token}`)

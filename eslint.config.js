@@ -15,6 +15,10 @@ module.exports = defineConfig([
     languageOptions: {
       sourceType: 'commonjs',
       globals: globals.node
+    },
+    rules: {
+      // `const { omitted, ...rest } = obj` is how fields are dropped here.
+      'no-unused-vars': ['error', { ignoreRestSiblings: true }]
     }
   },
   {

@@ -10,7 +10,9 @@ const getTokenData = (token) => {
 
   try {
     data = jwt.verify(token, jwtSecret);
-  } catch (err) {}
+  } catch {
+    // An invalid token leaves data as null.
+  }
 
   return data;
 };

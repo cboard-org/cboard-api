@@ -1,11 +1,9 @@
 //Require the dev-dependencies
 const chai = require('chai');
-const { Express } = require('express');
 const mongoose = require('mongoose');
-const { token } = require('morgan');
 var request = require('supertest');
 const User = require('../api/models/User');
-const should = chai.should();
+chai.should();
 const uuid = require('uuid');
 const Subscription = require('../api/models/Subscription');
 

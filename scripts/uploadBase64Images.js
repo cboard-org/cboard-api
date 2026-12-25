@@ -174,7 +174,7 @@ async function migrateBase64Images() {
 
           // Upload to Azure
           appendLog(`Uploading to Azure: ${file.originalname}`);
-          const [blobResult, fileUrl] = await createBlockBlobFromText(
+          const [, fileUrl] = await createBlockBlobFromText(
             BLOB_CONTAINER_NAME,
             file.originalname,
             file
