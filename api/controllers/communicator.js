@@ -1,5 +1,6 @@
 const { paginatedResponse } = require('../helpers/response');
 const { getORQuery } = require('../helpers/query');
+const { assignSchemaFields } = require('../helpers/document');
 const Communicator = require('../models/Communicator');
 const { canAccessCommunicator } = require('../helpers/auth');
 
@@ -135,9 +136,7 @@ async function updateCommunicator(req, res) {
     delete updateData.email;
   }
 
-  for (let key in updateData) {
-    communicator[key] = updateData[key];
-  }
+  assignSchemaFields(communicator, updateData);
 
   try {
     const dbCommunicator = await communicator.save();

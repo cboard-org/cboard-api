@@ -114,6 +114,12 @@ const USER_SCHEMA_OPTIONS = {
       if (ret.authToken) {
         delete ret.authToken;
       }
+      // Provider sign-in tokens stay on the server. No client reads them.
+      ['google', 'facebook', 'apple'].forEach(provider => {
+        if (ret[provider]) {
+          delete ret[provider].token;
+        }
+      });
       if(ret.location && ret.location.ip){
         delete ret.location.ip;
       }

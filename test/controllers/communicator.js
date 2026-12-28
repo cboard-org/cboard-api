@@ -249,6 +249,81 @@ describe('Communicator API calls', function () {
       const stored = await Communicator.findById(scenario.communicatorId).lean();
       stored.email.should.equal(scenario.owner.email);
     });
+
+    it("it should NOT touch another user's communicator named in the body", async function () {
+      const { body: other } = await request(server)
+        .post('/communicator')
+        .set('Authorization', `Bearer ${scenario.otherUser.token}`)
+        .send({ ...helper.communicatorData, email: scenario.otherUser.email })
+        .expect(200);
+      const otherCommunicators = () =>
+        Communicator.find({ email: scenario.otherUser.email }).lean();
+      const before = await otherCommunicators();
+
+      // Body keys that can decide which document save() writes to.
+      const redirects = {
+        _id: other.id,
+        $where: { _id: { $exists: true }, email: scenario.otherUser.email },
+        _doc: {
+          _id: { $exists: true },
+          name: 'x',
+          author: 'x',
+          email: scenario.otherUser.email,
+          rootBoard: 'root',
+          boards: ['root'],
+        },
+      };
+
+      for (const [key, value] of Object.entries(redirects)) {
+        const name = `edited with a foreign ${key}`;
+        const res = await request(server)
+          .put(`/communicator/${scenario.communicatorId}`)
+          .set('Authorization', `Bearer ${scenario.owner.token}`)
+          .set('Accept', 'application/json')
+          .send({ name, [key]: value })
+          .expect('Content-Type', /json/)
+          .expect(200);
+
+        // The update lands on the communicator named in the URL.
+        res.body.id.should.equal(scenario.communicatorId);
+        const stored = await Communicator.findById(
+          scenario.communicatorId
+        ).lean();
+        stored.should.include({ name, email: scenario.owner.email });
+      }
+
+      const after = await otherCommunicators();
+      after.should.deep.equal(before);
+    });
+
+    it('it should NOT store a __v sent in the body', async function () {
+      const stored = () =>
+        Communicator.findById(scenario.communicatorId).lean();
+      const before = await stored();
+
+      await request(server)
+        .put(`/communicator/${scenario.communicatorId}`)
+        .set('Authorization', `Bearer ${scenario.owner.token}`)
+        .set('Accept', 'application/json')
+        .send({ name: 'with a __v', __v: 999 })
+        .expect(200);
+
+      const after = await stored();
+      after.name.should.equal('with a __v');
+      after.__v.should.equal(before.__v);
+    });
+
+    it('it should update a communicator whose body has keys that are not communicator fields', async function () {
+      const res = await request(server)
+        .put(`/communicator/${scenario.communicatorId}`)
+        .set('Authorization', `Bearer ${scenario.owner.token}`)
+        .set('Accept', 'application/json')
+        .send({ name: 'with other keys', constructor: { a: 1 }, isNew: true })
+        .expect('Content-Type', /json/)
+        .expect(200);
+
+      res.body.name.should.equal('with other keys');
+    });
   });
 
   describe('GET /communicator/byemail/:userEmail', function () {

@@ -5,6 +5,11 @@ const constants = require('../constants');
 
 module.exports = {
   env: 'production',
+  // Sign-up sends the activation code by email and leaves it out of the
+  // response. A test deployment whose tests cannot read that email can
+  // switch it back on.
+  signUpReturnsActivationCode:
+    process.env.SIGNUP_RETURNS_ACTIVATION_CODE === 'true',
   databaseUrl:
     process.env.MONGO_URL ||
     'mongodb://10.0.0.4:27017,10.0.0.5:27017,10.0.0.6:27017/cboard-api?replicaSet=repset',

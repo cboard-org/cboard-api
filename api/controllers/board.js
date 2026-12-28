@@ -3,6 +3,7 @@ const moment = require('moment');
 
 const { paginatedResponse } = require('../helpers/response');
 const { getORQuery } = require('../helpers/query');
+const { assignSchemaFields } = require('../helpers/document');
 const Board = require('../models/Board');
 const { getCbuilderBoardbyId } = require('../helpers/cbuilder');
 const {
@@ -273,9 +274,7 @@ async function updateBoard(req, res) {
       }
     }
     
-    for (let key in updateData) {
-      board[key] = updateData[key];
-    }
+    assignSchemaFields(board, updateData);
     board.lastEdited = moment().format();
     
     try {

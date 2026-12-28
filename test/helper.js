@@ -387,6 +387,12 @@ async function prepareUser(server, overrides = {}) {
 
   const userId = activateUser.body.userid;
 
+  // Sign-up always makes a regular user. A test that needs another role sets
+  // it on the stored user.
+  if (data.role && data.role !== 'user') {
+    await User.updateOne({ _id: userId }, { role: data.role });
+  }
+
   const login = await request(server)
     .post('/user/login')
     .send(data)

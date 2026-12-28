@@ -4,6 +4,9 @@ const constants = require('../constants');
 
 module.exports = {
   env: 'development',
+  // The sign-up response repeats the activation code, because tests and
+  // local development cannot read the email that carries it.
+  signUpReturnsActivationCode: true,
   databaseUrl: process.env.MONGO_URL || 'mongodb://127.0.0.1/cboard-api',
   session: {
     secret: process.env.API_SESSION_SECRET || 's3Cur3'

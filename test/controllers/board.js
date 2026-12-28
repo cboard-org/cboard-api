@@ -247,6 +247,59 @@ describe('Board API calls', function () {
       res.body.should.not.have.property('__v');
     });
 
+    it("it should NOT touch another user's board named in the body", async function () {
+      const otherBoardId = await helper.createMochaBoard(
+        server,
+        otherUser.token,
+        otherUser.email
+      );
+      const otherBoards = () => Board.find({ email: otherUser.email }).lean();
+      const before = await otherBoards();
+
+      // Body keys that can decide which document save() writes to.
+      const redirects = {
+        _id: otherBoardId,
+        $where: { _id: { $exists: true }, email: otherUser.email },
+        _doc: {
+          _id: { $exists: true },
+          name: 'x',
+          author: 'x',
+          email: otherUser.email,
+        },
+      };
+
+      for (const [key, value] of Object.entries(redirects)) {
+        const name = `edited with a foreign ${key}`;
+        const res = await request(server)
+          .put('/board/' + this.boardId)
+          .send({ name, isPublic: false, [key]: value })
+          .set('Authorization', `Bearer ${owner.token}`)
+          .set('Accept', 'application/json')
+          .expect('Content-Type', /json/)
+          .expect(200);
+
+        // The update lands on the board named in the URL.
+        res.body.should.have.property('id', this.boardId);
+        const stored = await Board.findById(this.boardId).lean();
+        stored.should.include({ name, email: owner.email });
+      }
+
+      const after = await otherBoards();
+      after.should.deep.equal(before);
+    });
+
+    it('it should PUT a board whose body has keys that are not board fields', async function () {
+      const res = await request(server)
+        .put('/board/' + this.boardId)
+        .send({ name: 'with other keys', constructor: { a: 1 }, isNew: true })
+        .set('Authorization', `Bearer ${owner.token}`)
+        .set('Accept', 'application/json')
+        .expect('Content-Type', /json/)
+        .expect(200);
+
+      res.body.should.have.property('name', 'with other keys');
+    });
+
     it('it should NOT PUT a board without ID', async function () {
       const boardData = { ...helper.boardData };
       await request(server)

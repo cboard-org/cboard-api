@@ -304,8 +304,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Status code is 200\", function () {",
-              "    pm.response.to.have.status(200);",
+              "pm.test(\"Only admin can list users\", function () {",
+              "    pm.response.to.have.status(403);",
               "});"
             ]
           }
@@ -1836,8 +1836,8 @@
             "exec": [
               "",
               "",
-              "pm.test(\"Status code is 200\", function () {",
-              "    pm.response.to.have.status(200);",
+              "pm.test(\"A reset needs the token from the email\", function () {",
+              "    pm.response.to.have.status(400);",
               "});"
             ],
             "type": "text/javascript"
@@ -1905,7 +1905,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"1234578\"\n}"
+          "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"123456\"\n}"
         },
         "url": {
           "raw": "{{url}}/user/login/",
@@ -1948,7 +1948,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"123456\"\n}"
+          "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"1234578\"\n}"
         },
         "url": {
           "raw": "{{url}}/user/login/",

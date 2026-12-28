@@ -6,6 +6,7 @@ const mongoose = require('mongoose');
 
 const Subscriber = require('../models/Subscribers');
 const { getAuthDataFromReq } = require('../helpers/auth');
+const { isSchemaField } = require('../helpers/document');
 const PayPal = require('../helpers/paypal');
 const paypal = new PayPal({});
 
@@ -299,6 +300,7 @@ async function updateSubscriber(req, res) {
     });
   }
   for (let key in req.body) {
+    if (!isSchemaField(subscriber, key)) continue;
     const keyCreatedAt = subscriber[key]?.createdAt;
     subscriber[key] = keyCreatedAt
       ? { ...req.body[key], createdAt: keyCreatedAt, updatedAt: new Date() }

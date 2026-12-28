@@ -8,11 +8,8 @@
     "no-empty": {
       "count": 2
     },
-    "no-undef": {
-      "count": 5
-    },
     "no-unused-vars": {
-      "count": 9
+      "count": 5
     }
   },
   "api/helpers/appStore.js": {

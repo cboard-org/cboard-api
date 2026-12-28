@@ -3,6 +3,7 @@ process.env.NODE_ENV = 'test';
 const request = require('supertest');
 
 const helper = require('../helper');
+const Subscriber = require('../../api/models/Subscribers');
 
 //Parent block
 describe('Subscriber API calls', function() {
@@ -437,6 +438,7 @@ describe('Subscriber API calls', function() {
 
     after(async function() {
       await deleteSubscriber(user.userId);
+      await deleteSubscriber(diferentUser.userId);
     });
 
     it('it should not update a subscriber object in database if user is not loged.', async function() {
@@ -471,6 +473,36 @@ describe('Subscriber API calls', function() {
       const subscriberRes = res.body;
       subscriberRes.should.to.not.have.property('createdAt');
       subscriberRes.should.to.not.have.property('updatedAt');
+    });
+
+    it('it should only update the subscriber named in the URL, whatever the body says.', async function() {
+      const other = await createSubscriber(diferentUser.userId);
+      const otherSubscriber = () => Subscriber.findById(other._id).lean();
+      const before = await otherSubscriber();
+
+      // Body keys that can decide which document save() writes to.
+      const redirects = {
+        _id: other._id,
+        $where: { _id: { $exists: true }, userId: diferentUser.userId },
+        _doc: { _id: { $exists: true }, userId: diferentUser.userId },
+      };
+
+      for (const [key, value] of Object.entries(redirects)) {
+        const status = `edited with a foreign ${key}`;
+        await request(server)
+          .patch(`/subscriber/${subscriber._id}`)
+          .send({ status, [key]: value })
+          .set('Authorization', `Bearer ${user.token}`)
+          .set('Accept', 'application/json')
+          .expect('Content-Type', /json/)
+          .expect(200);
+
+        const stored = await Subscriber.findById(subscriber._id).lean();
+        stored.should.include({ status, userId: user.userId });
+      }
+
+      const after = await otherSubscriber();
+      after.should.deep.equal(before);
     });
 
     it('it should not update a subscriber object in database if the transaction purchase token is invalid.', async function() {

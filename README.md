@@ -129,6 +129,7 @@ cboard-api/test/postman
 
 There, you can find a **postman collection file**. This file can be imported as a new collection into Postman and you will see a list of requests and tests that you can use to exercise the cboard API.
 Note: you will need a deployed and well configured cboard-api instance running on your server to execute the tests against to.
+The collection activates its test user with the `url` field of the sign-up response. An instance that runs in production mode leaves that field out unless `SIGNUP_RETURNS_ACTIVATION_CODE=true` is set.
 
 ![Cboard API Postman](public/images/postman.png)
 

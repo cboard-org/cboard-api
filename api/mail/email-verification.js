@@ -469,6 +469,10 @@ module.exports = function(mongoose) {
           user;
 
         delete userData[options.URLFieldName];
+        // Sign-up never sets these, so the account starts with the defaults.
+        ['role', 'provider', 'google', 'facebook', 'apple'].forEach(field => {
+          delete userData[field];
+        });
         user = new User(userData);
 
         // save the temporary user to the persistent user collection
