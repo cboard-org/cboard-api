@@ -17,8 +17,7 @@
               "pm.test(\"Body match+es string\", function () {",
               "    pm.expect(pm.response.text()).to.include(\"An email has been sent to you. Please check it to verify your account\");",
               "});",
-              "pm.globals.set(\"activation_url\",pm.response.json().url);",
-              "console.log(pm.globals.get(\"activation_url\"));"
+              "pm.globals.set(\"activation_url\",pm.response.json().url);"
             ],
             "type": "text/javascript"
           }
@@ -88,8 +87,7 @@
               "    pm.expect(pm.response.text()).to.include(\"CONFIRMED!\");",
               "});",
               "",
-              "pm.globals.set(\"userid\",pm.response.json().userid);",
-              "console.log(pm.globals.get(\"userid\"));"
+              "pm.globals.set(\"userid\",pm.response.json().userid);"
             ]
           }
         }
@@ -130,7 +128,6 @@
               "",
               "",
               "pm.globals.set(\"token\",pm.response.json().authToken);",
-              "console.log(pm.globals.get(\"token\"));",
               "",
               "pm.test(\"Status code is 200\", function () {",
               "    pm.response.to.have.status(200);",
@@ -1885,7 +1882,6 @@
               "",
               "",
               "pm.globals.set(\"token\",pm.response.json().authToken);",
-              "console.log(pm.globals.get(\"token\"));",
               "",
               "pm.test(\"Status code is 200\", function () {",
               "    pm.response.to.have.status(200);",

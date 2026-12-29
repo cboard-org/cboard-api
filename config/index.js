@@ -6,6 +6,7 @@ require('dotenv').config({
 
 const development = require('./env/development');
 const production = require('./env/production');
+const cbuilder = require('./cbuilder');
 
 function getConfig() {
   return process.env.NODE_ENV === 'production' ? production : development;
@@ -14,4 +15,4 @@ function getConfig() {
 /**
  * Expose
  */
-module.exports = getConfig();
+module.exports = { ...getConfig(), cbuilder };

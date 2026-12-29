@@ -5,13 +5,24 @@ var config = require('../../config');
 var mongoose = require('mongoose');
 var nev = require('./email-verification')(mongoose);
 var bcrypt = require('bcryptjs');
+const cbuilderMail = require('./cbuilder');
+
+// Waits between attempts to send the confirmation email.
+const CONFIRMATION_RETRY_DELAYS_MS = [5 * 1000, 60 * 1000, 10 * 60 * 1000];
 
 const nevInstance = configNev('en');
 
 function configNev(locale) {
   var myHasher = function(password, tempUserData, insertTempUser, callback) {
+    if (typeof password !== 'string' || !password.length) {
+      return callback(new Error('Password cannot be blank'), null, null);
+    }
     bcrypt.genSalt(8, function(err, salt) {
+      if (err) return callback(err, null, null);
       bcrypt.hash(password, salt, function(err, hash) {
+        if (err || !hash) {
+          return callback(err || new Error('Unable to hash password'), null, null);
+        }
         return insertTempUser(hash, tempUserData, callback);
       });
     });
@@ -106,6 +117,70 @@ function configNev(locale) {
   return nev;
 };
 
-module.exports = {
-  nev: nevInstance
+const isFromCbuilder = user => user.signupSource === 'cbuilder';
+
+// Origin of the Cboard app for pending users that did not store the one they signed up from.
+function getDefaultCboardOrigin() {
+  const { CBOARD_PROD_URL, CBOARD_QA_URL, LOCALHOST_PORT_3000_URL } = config;
+  const appUrl = (process.env.CBOARD_APP_URL || '').replace(/\/+$/, '');
+  const allowed = [CBOARD_PROD_URL, CBOARD_QA_URL, LOCALHOST_PORT_3000_URL];
+  return allowed.includes(appUrl) ? appUrl : CBOARD_PROD_URL;
 }
+
+/**
+ * Sends the activation link of a pending user, with the brand and URL of the product they signed up in.
+ */
+function sendVerificationMail(tempUser) {
+  return new Promise((resolve, reject) => {
+    const callback = err => (err ? reject(err) : resolve());
+    const { email, locale } = tempUser;
+    const token = tempUser[nevInstance.options.URLFieldName];
+
+    if (isFromCbuilder(tempUser)) {
+      nevInstance.sendMail(
+        cbuilderMail.verificationMail({ email, locale, token }),
+        callback
+      );
+      return;
+    }
+    const origin = tempUser.verificationOrigin || getDefaultCboardOrigin();
+    nevInstance.sendVerificationEmail(email, origin, token, callback);
+  });
+}
+
+function sendConfirmationMail(user) {
+  return new Promise((resolve, reject) => {
+    const callback = err => (err ? reject(err) : resolve());
+    if (isFromCbuilder(user)) {
+      nevInstance.sendMail(cbuilderMail.confirmationMail(user), callback);
+      return;
+    }
+    nevInstance.sendConfirmationEmail(user.email, callback);
+  });
+}
+
+// Mail errors can include the recipient or the message, so only their code is logged.
+const logMailError = (description, err) =>
+  console.error(description, (err && (err.code || err.responseCode)) || 'unknown');
+
+/**
+ * Sends the confirmation email in the background and retries it if it fails. The account is already active, so a
+ * delivery problem is only logged. Pending retries are lost if the process restarts.
+ */
+async function deliverConfirmationMail(user, delays = CONFIRMATION_RETRY_DELAYS_MS) {
+  try {
+    await sendConfirmationMail(user);
+  } catch (err) {
+    logMailError(`Confirmation email failed for user ${user._id}:`, err);
+    const [delay, ...remainingDelays] = delays;
+    if (delay === undefined) return;
+    setTimeout(() => deliverConfirmationMail(user, remainingDelays), delay).unref();
+  }
+}
+
+module.exports = {
+  nev: nevInstance,
+  sendVerificationMail,
+  deliverConfirmationMail,
+  logMailError
+};

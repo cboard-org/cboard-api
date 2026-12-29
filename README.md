@@ -46,6 +46,7 @@ Create a `.env.development` file in the root directory of the project and add th
 
 ```env
 AZURE_STORAGE_CONNECTION_STRING=your_azure_storage_connection_string
+CBUILDER_APP_URL=your_cbuilder_url
 FACEBOOK_APP_ID=your_facebook_app_id
 FACEBOOK_APP_SECRET=your_facebook_app_secret
 FACEBOOK_CALLBACK_URL=your_facebook_callback_url
@@ -55,10 +56,21 @@ GOOGLE_APP_SECRET=your_google_app_secret
 GOOGLE_APPLICATION_CREDENTIALS=/opt/cboard-api/google-auth.json
 GOOGLE_PLAY_CREDENTIALS=/opt/cboard-api/google-play-auth.json
 GOOGLE_CALLBACK_URL=your_google_callback_url
+INTERNAL_API_KEY=your_internal_api_key
 JWT_SECRET=your_jwt_secret
 MONGO_URL=your_mongo_url
 SENDGRID_API_KEY=your_sendgrid_api_key
 ```
+
+### CBuilder and sign-up variables
+
+| Variable | When to set it | What it does | If it is missing or wrong |
+| --- | --- | --- | --- |
+| `INTERNAL_API_KEY` | Every environment that uses CBuilder | Secret shared by both servers. CBuilder sends it to call `/cbuilder/*`, and this API sends it to fetch CBuilder boards. Use a long random value, for example from `openssl rand -hex 32`, identical in both apps, and never expose it to the browser. | Every `/cbuilder/*` call returns `401`. |
+| `CBUILDER_APP_URL` | Every environment that uses CBuilder | Public URL of CBuilder, such as `https://cbuilder.example.com`. It is the base of the links emailed to CBuilder users and of the board requests to CBuilder, and it is an allowed CORS origin. | In production, CBuilder sign-up fails if it is missing or is not https. In development it defaults to `http://localhost:3000`. |
+| `SIGNUP_RETURNS_ACTIVATION_CODE` | Only test deployments (QA) that run in production mode | With `true`, `POST /user` returns the activation code in `url`, which the Postman tests need. The `/cbuilder/*` endpoints never return it. **Do not set it in real production:** it lets anyone activate an account without access to its email. | The code is only sent by email, and the Postman tests cannot activate their user. Development and tests always return it. |
+
+Rate limits and the lease and retention of CBuilder analytics events are not environment variables: they are set in `config/cbuilder.js`.
 
 ## Run the API Server
 

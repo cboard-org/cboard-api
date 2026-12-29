@@ -10,6 +10,23 @@ const Subscriber = require('../api/models/Subscribers');
 const nock = require('nock').default;
 const moment = require('moment');
 
+/**
+ * Get the activation token from the last verification email sent to an address.
+ *
+ * @param {string} email
+ * @returns {string|null}
+ */
+function getActivationToken(email) {
+  const { mock } = require('nodemailer-mock');
+  const tokens = mock
+    .getSentMail()
+    .filter(({ to }) => to === email)
+    .map(({ text }) => /\/activate(?:\/|#token=)([A-Za-z0-9]+)/.exec(text))
+    .filter(Boolean)
+    .map(([, token]) => token);
+  return tokens.length ? tokens[tokens.length - 1] : null;
+}
+
 /*should properties helper*/
 
 const verifyListProperties = (body) => {
@@ -376,12 +393,10 @@ async function prepareUser(server, overrides = {}) {
     ...overrides,
   };
 
-  const createUser = await request(server).post('/user').send(data).expect(200);
-
-  const activationUrl = createUser.body.url;
+  await request(server).post('/user').send(data).expect(200);
 
   const activateUser = await request(server)
-    .post(`/user/activate/${activationUrl}`)
+    .post(`/user/activate/${getActivationToken(data.email)}`)
     .send('')
     .expect(200);
 
@@ -456,6 +471,7 @@ async function createMochaBoard(server, token, email) {
 }
 
 module.exports = {
+  getActivationToken,
   verifyListProperties,
   verifyBoardProperties,
   verifyUserProperties,

@@ -43,6 +43,23 @@ parameters:
     required: true
     schema:
       $ref: "#/definitions/Board" 
+  InternalApiKey:
+    name: Authorization
+    in: header
+    type: string
+    required: true
+    description: INTERNAL_API_KEY as Bearer token. Only for the CBuilder server, never for browsers.
+  CbuilderClientIp:
+    name: X-CBuilder-Client-IP
+    in: header
+    type: string
+    description: IP of the visitor. Without it, per-IP limits and location are skipped.
+  CboardUserToken:
+    name: X-Cboard-User-Token
+    in: header
+    type: string
+    required: true
+    description: authToken of the signed in user, without the Bearer prefix
   Communicator:
     name: communicator
     in: body
@@ -782,7 +799,10 @@ paths:
     x-swagger-router-controller: user
     post:
       operationId: activateUser
-      description: Create a new user by copying it from temporary users and it removes the temporary user
+      description: >-
+        Create a new user by copying it from temporary users and it removes the temporary user.
+        Shared by Cboard and CBuilder. The CBuilder server should send INTERNAL_API_KEY as Bearer
+        and the visitor IP in X-CBuilder-Client-IP, so attempts are limited per visitor.
       parameters:
         - in: path
           name: url
@@ -795,6 +815,14 @@ paths:
           description: Success
           schema:
             $ref: "#/definitions/UserActivatedResponse"
+        "404":
+          description: The link does not exist, expired or was already used
+          schema:
+            $ref: "#/definitions/ErrorResponse"
+        "429":
+          description: Too many failed attempts (code RATE_LIMITED). See the Retry-After header.
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
         default:
           description: Error
           schema:
@@ -833,6 +861,227 @@ paths:
             description: Error
             schema:
               $ref: "#/definitions/ErrorResponse"
+  /cbuilder/user:
+    x-swagger-router-controller: cbuilder
+    post:
+      operationId: registerCbuilderUser
+      description: >-
+        Registers a pending user and emails a CBuilder activation link. Server-to-server only.
+      parameters:
+        - $ref: '#/parameters/InternalApiKey'
+        - $ref: '#/parameters/CbuilderClientIp'
+        - name: data
+          in: body
+          required: true
+          schema:
+            $ref: "#/definitions/CbuilderRegistration"
+      responses:
+        "202":
+          description: Verification email accepted for delivery
+          schema:
+            $ref: "#/definitions/GeneralResponse"
+        "400":
+          description: INVALID_REQUEST
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        "401":
+          description: Missing or wrong internal key (UNAUTHORIZED)
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        "409":
+          description: CBOARD_ACCOUNT_EXISTS or VERIFICATION_PENDING
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        "429":
+          description: RATE_LIMITED. See the Retry-After header.
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        "502":
+          description: VERIFICATION_EMAIL_FAILED. The user is pending and the email can be requested again.
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        default:
+          description: Error
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+  /cbuilder/user/resend:
+    x-swagger-router-controller: cbuilder
+    post:
+      operationId: resendCbuilderVerification
+      description: >-
+        Sends the original activation link of a pending user again. The response is the same whether or not there is one.
+      parameters:
+        - $ref: '#/parameters/InternalApiKey'
+        - $ref: '#/parameters/CbuilderClientIp'
+        - name: data
+          in: body
+          required: true
+          schema:
+            $ref: "#/definitions/CbuilderEmail"
+      responses:
+        "202":
+          description: Request accepted
+          schema:
+            $ref: "#/definitions/GeneralResponse"
+        "400":
+          description: INVALID_REQUEST
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        "401":
+          description: Missing or wrong internal key (UNAUTHORIZED)
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        "429":
+          description: RATE_LIMITED. See the Retry-After header.
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        default:
+          description: Error
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+  /cbuilder/login:
+    x-swagger-router-controller: cbuilder
+    post:
+      operationId: loginCbuilderUser
+      description: >-
+        Logs a confirmed user into CBuilder. Same response as /user/login plus the analytics event to deliver.
+      parameters:
+        - $ref: '#/parameters/InternalApiKey'
+        - $ref: '#/parameters/CbuilderClientIp'
+        - name: data
+          in: body
+          required: true
+          schema:
+            $ref: "#/definitions/CbuilderCredentials"
+      responses:
+        "200":
+          description: Success
+          schema:
+            $ref: "#/definitions/CbuilderLoginResponse"
+        "400":
+          description: INVALID_REQUEST
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        "401":
+          description: INVALID_CREDENTIALS, or UNAUTHORIZED if the internal key is wrong
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        "429":
+          description: RATE_LIMITED. See the Retry-After header.
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        default:
+          description: Error
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+  /cbuilder/login/oauth/{provider}:
+    x-swagger-router-controller: cbuilder
+    post:
+      operationId: oauthLoginCbuilderUser
+      description: >-
+        Logs a user into CBuilder with a provider identity already verified by the CBuilder server.
+      parameters:
+        - $ref: '#/parameters/InternalApiKey'
+        - name: provider
+          in: path
+          required: true
+          type: string
+          enum:
+            - google
+            - facebook
+            - apple
+        - $ref: '#/parameters/CbuilderClientIp'
+        - name: data
+          in: body
+          required: true
+          schema:
+            $ref: "#/definitions/CbuilderOauth"
+      responses:
+        "200":
+          description: Success
+          schema:
+            $ref: "#/definitions/CbuilderLoginResponse"
+        "400":
+          description: INVALID_REQUEST
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        "401":
+          description: Missing or wrong internal key (UNAUTHORIZED)
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        "409":
+          description: CBOARD_ACCOUNT_EXISTS or VERIFICATION_PENDING, when the provider did not verify the email
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        "422":
+          description: PROVIDER_EMAIL_REQUIRED
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        default:
+          description: Error
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+  /cbuilder/analytics/claim:
+    x-swagger-router-controller: cbuilder
+    post:
+      operationId: claimCbuilderEvent
+      description: >-
+        Returns the pending analytics event of the user, if no other session is delivering it.
+      parameters:
+        - $ref: '#/parameters/InternalApiKey'
+        - $ref: '#/parameters/CboardUserToken'
+      responses:
+        "200":
+          description: Success
+          schema:
+            $ref: "#/definitions/CbuilderClaimResponse"
+        "401":
+          description: Missing or wrong internal key (UNAUTHORIZED)
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        "403":
+          description: INVALID_USER_TOKEN
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        default:
+          description: Error
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+  /cbuilder/analytics/ack:
+    x-swagger-router-controller: cbuilder
+    post:
+      operationId: acknowledgeCbuilderEvent
+      description: >-
+        Clears the pending analytics event once the browser queued it. Can be repeated.
+      parameters:
+        - $ref: '#/parameters/InternalApiKey'
+        - $ref: '#/parameters/CboardUserToken'
+        - name: data
+          in: body
+          required: true
+          schema:
+            $ref: "#/definitions/CbuilderAck"
+      responses:
+        "200":
+          description: Success
+          schema:
+            $ref: "#/definitions/CbuilderAckResponse"
+        "400":
+          description: INVALID_REQUEST
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        "401":
+          description: Missing or wrong internal key (UNAUTHORIZED)
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        "403":
+          description: INVALID_USER_TOKEN
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
+        default:
+          description: Error
+          schema:
+            $ref: "#/definitions/CodedErrorResponse"
   /user/login:
     x-swagger-router-controller: user
     post:
@@ -1890,6 +2139,139 @@ definitions:
     properties:
       message:
         type: string
+  CodedErrorResponse:
+    type: object
+    required:
+      - code
+      - message
+    properties:
+      code:
+        type: string
+        description: stable identifier of the error
+      message:
+        type: string
+  CbuilderRegistration:
+    type: object
+    required:
+      - name
+      - email
+      - password
+      - isTermsAccepted
+    properties:
+      name:
+        type: string
+      email:
+        type: string
+      password:
+        type: string
+      isTermsAccepted:
+        type: boolean
+        description: must be true
+      locale:
+        type: string
+        enum: *APP_LANGS
+  CbuilderEmail:
+    type: object
+    required:
+      - email
+    properties:
+      email:
+        type: string
+  CbuilderCredentials:
+    type: object
+    required:
+      - email
+      - password
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+  CbuilderOauth:
+    type: object
+    required:
+      - accessToken
+      - profile
+    properties:
+      accessToken:
+        type: string
+      profile:
+        type: object
+        required:
+          - id
+        properties:
+          id:
+            type: string
+          email:
+            type: string
+          emailVerified:
+            type: boolean
+            description: true only if the provider asserted that the user owns the email
+          displayName:
+            type: string
+          gender:
+            type: string
+          photos:
+            type: array
+            items:
+              type: object
+              properties:
+                value:
+                  type: string
+  CbuilderEvent:
+    type: object
+    x-nullable: true
+    description: Analytics event to deliver. The property is null when there is none.
+    required:
+      - event
+      - method
+      - eventId
+    properties:
+      event:
+        type: string
+        enum:
+          - sign_up
+          - cbuilder_activation
+      method:
+        type: string
+        enum:
+          - email
+          - google
+          - facebook
+          - apple
+      eventId:
+        type: string
+        description: random UUID, reused if the delivery is retried
+  CbuilderLoginResponse:
+    allOf:
+      - $ref: "#/definitions/GetUserResponse"
+      - type: object
+        properties:
+          cbuilder:
+            $ref: "#/definitions/CbuilderEvent"
+  CbuilderClaimResponse:
+    type: object
+    properties:
+      cbuilder:
+        $ref: "#/definitions/CbuilderEvent"
+  CbuilderAck:
+    type: object
+    required:
+      - eventId
+    properties:
+      eventId:
+        type: string
+  CbuilderAckResponse:
+    type: object
+    required:
+      - success
+      - acknowledged
+    properties:
+      success:
+        type: number
+      acknowledged:
+        type: boolean
+        description: false if the event was not pending, for example when it was already acknowledged
   MediaResponse:
     required:
       - url

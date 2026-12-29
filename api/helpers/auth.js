@@ -1,3 +1,5 @@
+const crypto = require('crypto');
+const net = require('net');
 const jwt = require('jsonwebtoken');
 const { google } = require('googleapis');
 const config = require('../../config');
@@ -80,6 +82,33 @@ const isOwnerOrAdmin = (resource, user) =>
 const canAccessBoard = isOwnerOrAdmin;
 const canAccessCommunicator = isOwnerOrAdmin;
 
+// Server-to-server calls send INTERNAL_API_KEY as the Bearer token.
+const hasValidInternalApiKey = (req) => {
+  const expectedKey = config.INTERNAL_API_KEY;
+  if (!expectedKey) return false;
+
+  const authHeader = req.get('Authorization') || '';
+  if (authHeader.indexOf('Bearer ') !== 0) return false;
+
+  const providedBuffer = Buffer.from(authHeader.slice('Bearer '.length));
+  const expectedBuffer = Buffer.from(expectedKey);
+
+  if (providedBuffer.length !== expectedBuffer.length) return false;
+
+  return crypto.timingSafeEqual(providedBuffer, expectedBuffer);
+};
+
+// IP of the person behind the request. CBuilder calls from its own server, so it forwards the visitor's IP in a
+// header that is only trusted together with the internal key. Returns null when CBuilder did not send a valid one:
+// its server IP must never be taken for the visitor's.
+const getVisitorIp = (req) => {
+  if (!hasValidInternalApiKey(req)) return req.ip;
+  const forwardedIp = (req.get('X-CBuilder-Client-IP') || '')
+    .trim()
+    .replace(/^::ffff:/i, '');
+  return net.isIP(forwardedIp) ? forwardedIp : null;
+};
+
 async function gapiAuth() {
   try {
     const scopes = ['https://www.googleapis.com/auth/androidpublisher'];
@@ -104,5 +133,7 @@ module.exports = {
   getOptionalUser,
   canAccessBoard,
   canAccessCommunicator,
+  hasValidInternalApiKey,
+  getVisitorIp,
   gapiAuth
 };

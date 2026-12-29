@@ -51,6 +51,7 @@
     "swagger-tools": "^0.10.4",
     "translate-api": "^0.3.18",
     "uuid": "^14.0.3",
+    "validator": "^13.15.35",
     "yamljs": "^0.3.0"
   },
   "devDependencies": {

@@ -9,30 +9,15 @@ const { getORQuery } = require('../helpers/query');
 const User = require('../models/User');
 const ResetPassword = require('../models/ResetPassword');
 const Settings = require('../models/Settings');
-const { nev } = require('../mail');
+const { nev, sendVerificationMail, deliverConfirmationMail, logMailError } = require('../mail');
 const auth = require('../helpers/auth');
 const { findIpLocation, isLocalIp } = require('../helpers/localize');
 const { verifyAppleIdToken } = require('../helpers/appleAuth');
+const { consumeRateLimit, sendRateLimited } = require('../helpers/rateLimit');
 const Subscribers = require('../models/Subscribers');
 
 const config = require('../../config');
-const { CBOARD_PROD_URL, CBOARD_QA_URL, LOCALHOST_PORT_3000_URL, INTERNAL_API_KEY } = config;
-
-function hasValidInternalApiKey(req) {
-  if (!INTERNAL_API_KEY) return false;
-
-  const authHeader = req.get('Authorization') || '';
-  if (authHeader.indexOf('Bearer ') !== 0) return false;
-
-  const providedKey = authHeader.slice('Bearer '.length);
-
-  const providedBuffer = Buffer.from(providedKey);
-  const expectedBuffer = Buffer.from(INTERNAL_API_KEY);
-
-  if (providedBuffer.length !== expectedBuffer.length) return false;
-
-  return crypto.timingSafeEqual(providedBuffer, expectedBuffer);
-}
+const { CBOARD_PROD_URL, CBOARD_QA_URL, LOCALHOST_PORT_3000_URL } = config;
 
 module.exports = {
   createUser: createUser,
@@ -51,6 +36,10 @@ module.exports = {
   forgotPassword: forgotPassword,
   storePassword: storePassword,
   proxyOauth: proxyOauth,
+  // Shared with the CBuilder controller
+  loginWithCredentials,
+  loginWithProvider,
+  registerTempUser,
 };
 
 const USER_MODEL_ID_TYPE = {
@@ -112,81 +101,98 @@ const SIGNUP_FIELDS = [
   'password',
   'birthdate',
   'locale',
-  'location',
-  'isFirstLogin'
+  'location'
 ];
 
+/**
+ * Creates the pending user of a registration, for Cboard and CBuilder.
+ *
+ * @param {object} fields - user fields, with the password in plain text
+ * @param {object} tempFields - fields stored only while the user is pending
+ * @returns {Promise<{ existingUser: object|null, tempUser: object|null }>} both are null if the email already has a
+ *   pending registration, which is left untouched
+ */
+function registerTempUser(fields, tempFields) {
+  return new Promise((resolve, reject) => {
+    nev.createTempUser(
+      new User(fields),
+      (err, existingUser, tempUser) => {
+        if (err) return reject(err);
+        resolve({ existingUser, tempUser });
+      },
+      tempFields
+    );
+  });
+}
+
 async function createUser(req, res) {
+  const fields = { isFirstLogin: true };
+  SIGNUP_FIELDS.forEach(field => {
+    if (req.body[field] !== undefined) fields[field] = req.body[field];
+  });
+
   try {
     if(!isLocalIp(req.ip))
-      req.body.location = await findIpLocation(req.ip);
+      fields.location = await findIpLocation(req.ip);
   } catch (error) {
     console.error(error.message);
   }
-  req.body.isFirstLogin = true;
-  const userData = {};
-  SIGNUP_FIELDS.forEach(field => {
-    if (req.body[field] !== undefined) {
-      userData[field] = req.body[field];
-    }
-  });
-  const user = new User(userData);
-  nev.createTempUser(user, function (err, existingPersistentUser, newTempUser) {
-    if (err) {
-      return res.status(404).json({
-        message: err
-      });
-    }
-    // user already exists in persistent collection
-    if (existingPersistentUser) {
-      return res.status(409).json({
-        message:
-          'You have already signed up and confirmed your account. Did you forget your password?'
-      });
-    }
-    // new user created
-    if (newTempUser) {
-      const URL = newTempUser[nev.options.URLFieldName];
 
-      let domain = req.headers.origin;
+  let domain = req.headers.origin;
+  //if origin is private insert default hostname
+  if (![CBOARD_PROD_URL, CBOARD_QA_URL, LOCALHOST_PORT_3000_URL].includes(domain)) {
+    domain = CBOARD_PROD_URL;
+  }
 
-      const isValidDomain = domain =>
-        [CBOARD_PROD_URL, CBOARD_QA_URL, LOCALHOST_PORT_3000_URL].includes(domain);
-      //if origin is private insert default hostname
-      if (!domain || !isValidDomain(domain)) {
-        domain = CBOARD_PROD_URL;
-      }
+  let registration;
+  try {
+    registration = await registerTempUser(fields, { verificationOrigin: domain });
+  } catch (err) {
+    return res.status(404).json({
+      message: err.message
+    });
+  }
 
-      nev.sendVerificationEmail(newTempUser.email, domain, URL, function (err, info) {
-        if (err) {
-          return res.status(500).json({
-            message: 'ERROR: sending verification email FAILED ' + info
-          });
-        }
+  const { existingUser, tempUser } = registration;
+  // user already exists in persistent collection
+  if (existingUser) {
+    return res.status(409).json({
+      message:
+        'You have already signed up and confirmed your account. Did you forget your password?'
+    });
+  }
+  // user already exists in temporary collection!
+  if (!tempUser) {
+    return res.status(409).json({
+      message:
+        'You have already signed up. Please check your email to verify your account.'
+    });
+  }
 
-        return res.status(200).json({
-          success: 1,
-          // The activation code goes out by email. The response repeats it
-          // only where the configuration asks for it: a field that is
-          // undefined is left out of the JSON.
-          url: config.signUpReturnsActivationCode ? URL : undefined,
-          message:
-              'An email has been sent to you. Please check it to verify your account.'
-        });
-      });
+  try {
+    await sendVerificationMail(tempUser);
+  } catch (err) {
+    logMailError('Verification email failed:', err);
+    return res.status(500).json({
+      message: 'ERROR: sending verification email FAILED'
+    });
+  }
 
-      // user already exists in temporary collection!
-    } else {
-      return res.status(409).json({
-        message:
-          'You have already signed up. Please check your email to verify your account.'
-      });
-    }
+  return res.status(200).json({
+    success: 1,
+    // The activation code goes out by email. The response repeats it only
+    // where the configuration asks for it: a field that is undefined is left
+    // out of the JSON.
+    url: config.signUpReturnsActivationCode
+      ? tempUser[nev.options.URLFieldName]
+      : undefined,
+    message:
+      'An email has been sent to you. Please check it to verify your account.'
   });
 }
 
 async function proxyOauth(req, res) {
-  if (!hasValidInternalApiKey(req)) {
+  if (!auth.hasValidInternalApiKey(req)) {
     return res.status(401).json({
       message: 'Not authorized to use the OAuth proxy endpoint.'
     });
@@ -198,50 +204,59 @@ async function proxyOauth(req, res) {
     res.json(authRes);
   })
 }
-// Login from Facebook or Google
-async function passportLogin(ip, type, accessToken, refreshToken, profile, done) {
-  try {
-    const propertyId = USER_MODEL_ID_TYPE[type];
-    let user = await User.findOne({ [propertyId]: profile.id })
-      .populate('communicators')
-     .populate({ path: 'boards', options: { lean: true } })
-      .exec();
 
+/**
+ * Logs in the user linked to a provider profile and builds the login response.
+ *
+ * @param {string|null} ip - visitor IP, or null if it is unknown
+ * @param {Function} resolveUser - links or creates the user when no account has this provider ID
+ */
+async function loginWithProvider(ip, type, accessToken, profile, resolveUser) {
+  const propertyId = USER_MODEL_ID_TYPE[type];
+  let user = await User.findOne({ [propertyId]: profile.id })
+    .populate('communicators')
+    .populate({ path: 'boards', options: { lean: true } })
+    .exec();
 
-    if (!user) {
-      user = await createOrUpdateUser(accessToken, profile, type);
-      await user.populate([
-        'communicators',
-        { path: 'boards', options: { lean: true } }
-      ]);
+  if (!user) {
+    user = await resolveUser(accessToken, profile, type);
+    await user.populate([
+      'communicators',
+      { path: 'boards', options: { lean: true } }
+    ]);
+  }
+
+  if (ip !== null && (!user.location || !user.location.country))
+    try {
+      await updateUserLocation(ip, user);
+    } catch (error) {
+      console.error(error.message);
     }
 
-    if (!user.location || !user.location.country)
-      try {
-        await updateUserLocation(ip, user);
-      } catch (error) {
-        console.error(error.message);
-      }
+  const { _id: userId, email } = user;
+  await User.touchLastLogin(userId);
+  const tokenString = auth.issueToken({
+    id: userId,
+    email
+  });
 
-    const { _id: userId, email } = user;
-    await User.touchLastLogin(userId);
-    const tokenString = auth.issueToken({
-      id: userId,
-      email
-    });
+  const settings = await getSettings(user);
+  const subscriber = await getSubscriber(user);
 
-    const settings = await getSettings(user);
-    const subscriber = await getSubscriber(user);
+  const userJSON = user.toJSON();
+  userJSON.boards = mapLeanBoardIds(userJSON.boards);
+  return {
+    ...userJSON,
+    settings,
+    subscriber,
+    authToken: tokenString
+  };
+}
 
-    const userJSON = user.toJSON();
-    userJSON.boards = mapLeanBoardIds(userJSON.boards);
-    const response = {
-      ...userJSON,
-      settings,
-      subscriber,
-      authToken: tokenString
-    };
-
+// Login from Facebook, Google or Apple
+async function passportLogin(ip, type, accessToken, refreshToken, profile, done) {
+  try {
+    const response = await loginWithProvider(ip, type, accessToken, profile, createOrUpdateUser);
     done(null, response);
   } catch (err) {
     console.error('Passport Login error', err);
@@ -356,28 +371,35 @@ async function createOrUpdateUser(accessToken, profile, type = 'facebook') {
   return user;
 }
 
-function activateUser(req, res) {
+async function activateUser(req, res) {
   const url = req.swagger.params.url.value;
-  nev.confirmTempUser(url, function (err, user) {
-    if (user) {
-      nev.sendConfirmationEmail(user.email, function (err, info) {
-        if (err) {
-          return res.status(404).json({
-            message: 'ERROR: sending confirmation email FAILED ' + info
-          });
-        }
-        return res.status(200).json({
-          success: 1,
-          userid: user._id,
-          message: 'CONFIRMED!'
-        });
-      });
-    } else {
-      return res.status(404).json({
-        message: 'ERROR: confirming your temporary user FAILED, please try to login again',
-        error: 'ERROR: confirming your temporary user FAILED, please try to login again'
-      });
-    }
+
+  // Only failed attempts count, so shared networks are not limited by valid activations.
+  const limit = await consumeRateLimit('activation', { ip: auth.getVisitorIp(req) });
+  if (!limit.allowed) return sendRateLimited(res, limit);
+
+  const user = await new Promise(resolve => {
+    nev.confirmTempUser(url, (err, confirmedUser) => {
+      if (err) console.error('Activation failed:', err.code || err.name);
+      resolve(confirmedUser);
+    });
+  });
+
+  if (!user) {
+    return res.status(404).json({
+      message: 'ERROR: confirming your temporary user FAILED, please try to login again',
+      error: 'ERROR: confirming your temporary user FAILED, please try to login again'
+    });
+  }
+
+  await limit.refund();
+  // The account is active at this point, whatever happens to this email.
+  deliverConfirmationMail(user);
+
+  return res.status(200).json({
+    success: 1,
+    userid: user._id,
+    message: 'CONFIRMED!'
   });
 }
 
@@ -511,27 +533,25 @@ async function updateUser(req, res) {
   }
 }
 
-async function loginUser(req, res) {
-  const { email, password } = req.body;
+/**
+ * Authenticates a confirmed user and builds the login response.
+ *
+ * @param {string|null} ip - visitor IP, or null if it is unknown
+ * @returns {Promise<object|null>} null if the credentials are not valid
+ */
+async function loginWithCredentials(email, password, ip) {
+  // Anything else could be interpreted as a query operator.
+  if (typeof email !== 'string' || typeof password !== 'string') return null;
 
   let user;
   try {
     user = await User.authenticate(email, password);
   } catch (error) {
-    return res.status(401).json({
-      message: 'Wrong email or password.'
-    });
+    return null;
   }
-
-  if (!user) {
-    return res.status(401).json({
-      message: 'Wrong email or password.'
-    });
-  }
+  if (!user) return null;
 
   const userId = user._id;
-  req.session.userId = userId;
-
   await User.touchLastLogin(userId);
 
   const tokenString = auth.issueToken({
@@ -539,9 +559,9 @@ async function loginUser(req, res) {
     id: userId
   });
 
-  if (!user.location || !user.location.country)
+  if (ip !== null && (!user.location || !user.location.country))
     try {
-      await updateUserLocation(req.ip, user);
+      await updateUserLocation(ip, user);
     } catch (error) {
       console.error(error.message);
     }
@@ -551,13 +571,26 @@ async function loginUser(req, res) {
 
   const userJSON = user.toJSON();
   userJSON.boards = mapLeanBoardIds(userJSON.boards);
-  const response = {
+  return {
     ...userJSON,
     settings,
     subscriber,
     birthdate: moment(user.birthdate).format('YYYY-MM-DD'),
     authToken: tokenString
   };
+}
+
+async function loginUser(req, res) {
+  const { email, password } = req.body;
+  const response = await loginWithCredentials(email, password, req.ip);
+
+  if (!response) {
+    return res.status(401).json({
+      message: 'Wrong email or password.'
+    });
+  }
+
+  req.session.userId = response.id;
   return res.status(200).json(response);
 }
 

@@ -19,28 +19,6 @@ module.exports = function(mongoose) {
     );
   };
 
-  /**
-   * Retrieve a nested value of an object given a string, using dot notation.
-   *
-   * @func getNestedValue
-   * @param {object} obj - object to retrieve the value from
-   * @param {string} path - path to value
-   * @param {string} def - default value to return if not found
-   */
-  var getNestedValue = function(obj, path, def) {
-    path = path.split('.');
-    for (let i = 0, len = path.length; i < len; i++) {
-      if (!obj || typeof obj !== 'object') {
-        return def;
-      }
-      obj = obj[path[i]];
-    }
-
-    if (obj === undefined) {
-      return def;
-    }
-    return obj;
-  };
   // default options
   var options = {
     verificationURL: 'https://app.cboard.io/activate/${URL}',
@@ -270,6 +248,10 @@ module.exports = function(mongoose) {
       tempUserSchemaObject[field] = User.schema.paths[field].options;
     });
     tempUserSchemaObject[options.URLFieldName] = String;
+    // app the user signed up from, so a resent link points to the same place
+    tempUserSchemaObject.verificationOrigin = String;
+    // set once a rotated link was emailed, see scripts/rotateActivationTokens.js
+    tempUserSchemaObject.replacementMailSentAt = Date;
 
     // create a TTL
     tempUserSchemaObject.createdAt = {
@@ -312,8 +294,26 @@ module.exports = function(mongoose) {
     newTempUser.save().then(function(tempUser) {
       return callback(null, null, tempUser);
     }).catch(function(err) {
+      // a simultaneous request registered the same email first
+      if (err.code === 11000) {
+        return callback(null, null, null);
+      }
       return callback(err, null, null);
     });
+  };
+
+  // Matches only temporary users that did not expire. MongoDB can take a while to
+  // remove expired documents, so the deadline has to be checked on every lookup.
+  var notExpired = function(query) {
+    return Object.assign({}, query, {
+      createdAt: { $gt: new Date(Date.now() - options.expirationTime * 1000) }
+    });
+  };
+
+  var queryByEmail = function(email) {
+    var query = {};
+    query[options.emailFieldName] = email;
+    return query;
   };
 
   /**
@@ -327,9 +327,10 @@ module.exports = function(mongoose) {
    * @param {function} callback - a callback function that takes an error (if one exists),
    *   a persistent user (if it exists) and the new temporary user as arguments; if the
    *   temporary user already exists, then null is returned in its place
+   * @param {object} tempFields - optional fields stored only in the temporary user
    * @return {function} returns the callback function
    */
-  var createTempUser = function(user, callback) {
+  var createTempUser = function(user, callback, tempFields) {
     if (!options.tempUserModel) {
       return callback(
         new TypeError(
@@ -358,6 +359,9 @@ module.exports = function(mongoose) {
       queryObj = userObj;
     } else {
       query[options.emailFieldName] = user[options.emailFieldName];
+      if (!query[options.emailFieldName]) {
+        return callback(new Error('Email cannot be blank'), null, null);
+      }
     }
 
     options.persistentUserModel.findOne(query).then(function(
@@ -368,12 +372,17 @@ module.exports = function(mongoose) {
         return callback(null, existingPersistentUser, null);
       }
 
-      options.tempUserModel.findOne(query).then(function(existingTempUser) {
+      var expired = {
+        createdAt: { $lte: new Date(Date.now() - options.expirationTime * 1000) }
+      };
+      options.tempUserModel.deleteMany(Object.assign(expired, query)).then(function() {
+        return options.tempUserModel.findOne(query);
+      }).then(function(existingTempUser) {
         // user has already signed up but not yet confirmed their account
         if (existingTempUser) {
           return callback(null, null, null);
         } else {
-          var tempUserData = {};
+          var tempUserData = Object.assign({}, tempFields);
 
           // copy the credentials for the user
           Object.keys(user._doc).forEach(function(field) {
@@ -453,6 +462,10 @@ module.exports = function(mongoose) {
    * Transfer a temporary user from the temporary collection to the persistent
    * user collection, removing the URL assigned to it.
    *
+   * The unique email and _id of the persistent collection make this single-use: if
+   * the account already exists the insert fails and nothing is overwritten. The
+   * temporary user is only removed after a successful promotion.
+   *
    * @func confirmTempUser
    * @param {string} url - the randomly generated URL assigned to a unique email
    */
@@ -461,7 +474,7 @@ module.exports = function(mongoose) {
       query = {};
     query[options.URLFieldName] = url;
 
-    TempUser.findOne(query).then(function(tempUserData) {
+    TempUser.findOne(notExpired(query)).then(function(tempUserData) {
       // temp user is found (i.e. user accessed URL before their data expired)
       if (tempUserData) {
         var userData = JSON.parse(JSON.stringify(tempUserData)), // copy data
@@ -480,7 +493,9 @@ module.exports = function(mongoose) {
           TempUser.deleteMany(query).then(function() {
             return callback(null, savedUser);
           }).catch(function(err) {
-            return callback(err, null);
+            // the account is active, the leftover can not be promoted again and expires
+            console.error('Unable to remove temporary user', err.message);
+            return callback(null, savedUser);
           });
         }).catch(function(err) {
           return callback(err, null);
@@ -496,41 +511,46 @@ module.exports = function(mongoose) {
   };
 
   /**
-   * Resend the verification email to the user given only their email.
+   * Find a registration that is waiting for confirmation.
    *
-   * @func resendVerificationEmail     //NEVER IS CALLED
-   * @param {object} email - the user's email address
-   * @param {string} domain - dynamic domain
+   * @func findPendingUser
+   * @param {string} email - the user's email address
+   * @return {Promise<object|null>} the temporary user, or null if there is none or it expired
    */
-  var resendVerificationEmail = function(email, domain, callback) {
-    var query = {};
-    query[options.emailFieldName] = email;
-    options.tempUserModel.findOne(query).then(function(tempUser) {
-      // user found (i.e. user re-requested verification email before expiration)
-      if (tempUser) {
-        // generate new user token
-        tempUser[options.URLFieldName] = randtoken.generate(options.URLLength);
-        tempUser.save().then(function() {
-          sendVerificationEmail(
-            getNestedValue(tempUser, options.emailFieldName),
-            domain,
-            tempUser[options.URLFieldName],
-            function(err) {
-              if (err) {
-                return callback(err, null);
-              }
-              return callback(null, true);
-            }
-          );
-        }).catch(function(err) {
-          return callback(err, null);
-        });
-      } else {
-        return callback(null, false);
-      }
-    }).catch(function(err) {
-      return callback(err, null);
-    });
+  var findPendingUser = function(email) {
+    return options.tempUserModel.findOne(notExpired(queryByEmail(email))).exec();
+  };
+
+  /**
+   * Invalidate the activation link of an email and discard its pending password.
+   *
+   * @func removePendingUser
+   * @param {string} email - the user's email address
+   */
+  var removePendingUser = function(email) {
+    return options.tempUserModel.deleteMany(queryByEmail(email)).exec();
+  };
+
+  /**
+   * Replace the activation token of a temporary user. Its expiration is preserved.
+   *
+   * @func rotateToken
+   * @param {object} tempUser - the temporary user
+   */
+  var rotateToken = function(tempUser) {
+    tempUser[options.URLFieldName] = randtoken.generate(options.URLLength);
+    return tempUser.save();
+  };
+
+  /**
+   * Send an email that was already rendered.
+   *
+   * @func sendMail
+   * @param {object} mailOptions - from, to, subject, html and text
+   * @param {function} callback - the callback to pass to Nodemailer's transporter
+   */
+  var sendMail = function(mailOptions, callback) {
+    transporter.sendMail(mailOptions, callback);
   };
 
   /**
@@ -612,7 +632,10 @@ module.exports = function(mongoose) {
     generateTempUserModel: generateTempUserModel,
     createTempUser: createTempUser,
     confirmTempUser: confirmTempUser,
-    resendVerificationEmail: resendVerificationEmail,
+    findPendingUser: findPendingUser,
+    removePendingUser: removePendingUser,
+    rotateToken: rotateToken,
+    sendMail: sendMail,
     sendConfirmationEmail: sendConfirmationEmail,
     sendVerificationEmail: sendVerificationEmail,
     sendResetPasswordEmail: sendResetPasswordEmail,

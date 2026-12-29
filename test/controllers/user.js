@@ -5,6 +5,7 @@ const chai = require('chai');
 const expect = chai.expect;
 
 const uuid = require('uuid');
+const nodemailerMock = require('nodemailer-mock');
 
 const helper = require('../helper');
 
@@ -33,10 +34,10 @@ describe('User API calls', function () {
         ...helper.userData,
         email: helper.generateEmail(),
       };
-      const res = await request(server).post('/user').send(data).expect(200);
+      await request(server).post('/user').send(data).expect(200);
 
       const URLLenght = 16;
-      url = res.body.url;
+      url = helper.getActivationToken(data.email);
       url.should.be.a('string').with.lengthOf(URLLenght); //nev.options.URLLenght
     });
 
@@ -49,6 +50,71 @@ describe('User API calls', function () {
       const userid = res.body.userid;
       userid.should.be.a('string');
       userid.should.not.have.string(' '); //is not recomended negate assertions
+    });
+
+    it('it should not activate a user twice', async function () {
+      await request(server).post(`/user/activate/${url}`).expect(404);
+    });
+
+    it('it should link to the allowed origin of the request', async function () {
+      const email = helper.generateEmail();
+      await request(server)
+        .post('/user')
+        .set('Origin', config.CBOARD_QA_URL)
+        .send({ ...helper.userData, email })
+        .expect(200);
+
+      const { text } = nodemailerMock.mock.getSentMail().at(-1);
+      text.should.include(
+        `${config.CBOARD_QA_URL}/activate/${helper.getActivationToken(email)}`
+      );
+    });
+
+    it('it should ignore fields the client can not set', async function () {
+      const email = helper.generateEmail();
+      await request(server)
+        .post('/user')
+        .send({
+          ...helper.userData,
+          email,
+          role: 'admin',
+          signupSource: 'cbuilder',
+          termsAcceptedAt: new Date(),
+          cbuilderActivatedAt: new Date(),
+          pendingAnalyticsEvent: { event: 'sign_up', eventId: uuid.v4() },
+        })
+        .expect(200);
+      await request(server)
+        .post(`/user/activate/${helper.getActivationToken(email)}`)
+        .expect(200);
+
+      const user = await User.findOne({ email }).lean();
+      expect(user.role).to.equal('user');
+      expect(user).to.not.have.any.keys(
+        'signupSource',
+        'termsAcceptedAt',
+        'cbuilderActivatedAt',
+        'pendingAnalyticsEvent'
+      );
+    });
+
+    it('it should not create a user without password', async function () {
+      const email = helper.generateEmail();
+      await request(server)
+        .post('/user')
+        .send({ name: helper.userData.name, email })
+        .expect(404);
+      expect(helper.getActivationToken(email)).to.be.null;
+    });
+
+    it('it should not return secrets when the email can not be sent', async function () {
+      const email = helper.generateEmail();
+      nodemailerMock.mock.setShouldFailOnce();
+      const res = await request(server)
+        .post('/user')
+        .send({ ...helper.userData, email })
+        .expect(500);
+      res.body.should.have.all.keys('message');
     });
 
     // A sign-up waits in its own collection until the email is confirmed.
