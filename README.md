@@ -46,6 +46,7 @@ Create a `.env.development` file in the root directory of the project and add th
 
 ```env
 AZURE_STORAGE_CONNECTION_STRING=your_azure_storage_connection_string
+CBUILDER_APP_URL=your_cbuilder_url
 FACEBOOK_APP_ID=your_facebook_app_id
 FACEBOOK_APP_SECRET=your_facebook_app_secret
 FACEBOOK_CALLBACK_URL=your_facebook_callback_url
@@ -55,11 +56,14 @@ GOOGLE_APP_SECRET=your_google_app_secret
 GOOGLE_APPLICATION_CREDENTIALS=/opt/cboard-api/google-auth.json
 GOOGLE_PLAY_CREDENTIALS=/opt/cboard-api/google-play-auth.json
 GOOGLE_CALLBACK_URL=your_google_callback_url
+INTERNAL_API_KEY=your_internal_api_key
 JWT_SECRET=your_jwt_secret
 MONGO_URL=your_mongo_url
 REACT_APP_DEV_API_URL=your_react_app_dev_api_url
 SENDGRID_API_KEY=your_sendgrid_api_key
 ```
+
+`INTERNAL_API_KEY` is shared with the CBuilder server and is required by the `/cbuilder/*` endpoints. `CBUILDER_APP_URL` is the base of the links emailed to CBuilder users: in production it is mandatory and must use https.
 
 ## Run the API Server
 
@@ -130,6 +134,12 @@ cboard-api/test/postman
 
 There, you can find a **postman collection file**. This file can be imported as a new collection into Postman and you will see a list of requests and tests that you can use to exercise the cboard API.
 Note: you will need a deployed and well configured cboard-api instance running on your server to execute the tests against to.
+
+The activation link is only sent by email, so the activation request reads it from a QA inbox. Set these variables to run the complete collection (in CircleCI, `QA_INBOX_URL`, `QA_INBOX_TOKEN` and `QA_INBOX_DOMAIN`):
+
+- `qa_inbox_url`: endpoint that returns the content of the emails sent to an address, with `{email}` as placeholder.
+- `qa_inbox_token`: optional Bearer token for that endpoint.
+- `qa_inbox_domain`: domain of the test addresses that inbox receives.
 
 ![Cboard API Postman](public/images/postman.png)
 

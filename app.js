@@ -24,6 +24,7 @@ const FacebookToken = require('./api/passport/facebookToken');
 const Apple = require('./api/passport/apple');
 const morgan = require('morgan');
 const config = require('./config');
+const { redactUrl, redactTelemetry } = require('./api/helpers/redact');
 
 const app = express();
 
@@ -41,6 +42,7 @@ if (config.appInsightConnectionString && config.env === 'production') {
     .setSendLiveMetrics(true)
 
   appInsights.defaultClient.context.tags[appInsights.defaultClient.context.keys.cloudRole] = "Cboard API";
+  appInsights.defaultClient.addTelemetryProcessor(redactTelemetry);
   appInsights.start()
 
   console.log("Application Insights started");
@@ -61,6 +63,8 @@ swaggerTools.initializeMiddleware(swaggerConfig, async function (middleware) {
 
   // Log HTTP requests. The `dev` format looks like this:
   // :method :url :status :response-time ms - :res[content-length]
+  // Activation links and OAuth tokens are removed from the URL.
+  morgan.token('url', req => redactUrl(req.originalUrl || req.url));
   app.use(morgan('dev'));
 
   app.use(bodyParser.json({ limit: '10mb' }));

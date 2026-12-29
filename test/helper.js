@@ -40,6 +40,24 @@ function prepareNodemailerMock(isDisabling = 0) {
   mockery.registerMock('nodemailer', nodemailerMock);
 }
 
+/**
+ * Get the activation token from the last verification email sent to an address.
+ * It is only sent by email, the API never returns it.
+ *
+ * @param {string} email
+ * @returns {string|null}
+ */
+function getActivationToken(email) {
+  const { mock } = require('nodemailer-mock');
+  const tokens = mock
+    .getSentMail()
+    .filter(({ to }) => to === email)
+    .map(({ text }) => /\/activate(?:\/|#token=)([A-Za-z0-9]+)/.exec(text))
+    .filter(Boolean)
+    .map(([, token]) => token);
+  return tokens.length ? tokens[tokens.length - 1] : null;
+}
+
 /*should properties helper*/
 
 const verifyListProperties = (body) => {
@@ -408,16 +426,17 @@ async function prepareUser(server, overrides = {}) {
     ...overrides,
   };
 
-  const createUser = await request(server).post('/user').send(data).expect(200);
-
-  const activationUrl = createUser.body.url;
+  await request(server).post('/user').send(data).expect(200);
 
   const activateUser = await request(server)
-    .post(`/user/activate/${activationUrl}`)
+    .post(`/user/activate/${getActivationToken(data.email)}`)
     .send('')
     .expect(200);
 
   const userId = activateUser.body.userid;
+
+  // The API ignores the role on sign up
+  if (data.role) await User.updateOne({ _id: userId }, { role: data.role });
 
   const login = await request(server)
     .post('/user/login')
@@ -483,6 +502,7 @@ async function createMochaBoard(server, token, email) {
 
 module.exports = {
   prepareNodemailerMock,
+  getActivationToken,
   verifyListProperties,
   verifyBoardProperties,
   verifyUserProperties,

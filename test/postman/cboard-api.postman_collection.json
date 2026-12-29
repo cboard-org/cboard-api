@@ -17,8 +17,9 @@
               "pm.test(\"Body match+es string\", function () {",
               "    pm.expect(pm.response.text()).to.include(\"An email has been sent to you. Please check it to verify your account\");",
               "});",
-              "pm.globals.set(\"activation_url\",pm.response.json().url);",
-              "console.log(pm.globals.get(\"activation_url\"));"
+              "pm.test(\"Activation token is not returned\", function () {",
+              "    pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\");",
+              "});"
             ],
             "type": "text/javascript"
           }
@@ -29,7 +30,7 @@
             "exec": [
               "email_key = Math.random().toString(36).substring(7);",
               "",
-              "pm.globals.set(\"email\", email_key + \"@cboard.io\");",
+              "pm.globals.set(\"email\", email_key + \"@\" + (pm.variables.get(\"qa_inbox_domain\") || \"cboard.io\"));",
               "",
               "pm.globals.set(\"username\", email_key );",
               ""
@@ -75,7 +76,35 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              ""
+              "// The activation token is only sent by email, so it is read from the QA inbox.",
+              "// qa_inbox_url: endpoint that returns the content of the emails sent to {email}",
+              "// qa_inbox_token: optional Bearer token for that endpoint",
+              "const inboxUrl = pm.variables.get(\"qa_inbox_url\");",
+              "const inboxToken = pm.variables.get(\"qa_inbox_token\");",
+              "const email = pm.globals.get(\"email\");",
+              "pm.globals.set(\"activation_url\", \"not-found\");",
+              "",
+              "function readInbox(attemptsLeft) {",
+              "    pm.sendRequest({",
+              "        url: inboxUrl.replace(\"{email}\", encodeURIComponent(email)),",
+              "        method: \"GET\",",
+              "        header: inboxToken ? { Authorization: \"Bearer \" + inboxToken } : {}",
+              "    }, function (err, res) {",
+              "        const match = !err && /\\/activate\\/([A-Za-z0-9]+)/.exec(res.text());",
+              "        if (match) {",
+              "            pm.globals.set(\"activation_url\", match[1]);",
+              "        } else if (attemptsLeft > 1) {",
+              "            setTimeout(function () { readInbox(attemptsLeft - 1); }, 3000);",
+              "        } else {",
+              "            console.error(\"Verification email not found in the QA inbox\");",
+              "        }",
+              "    });",
+              "}",
+              "",
+              "if (!inboxUrl) {",
+              "    throw new Error(\"Set qa_inbox_url to run the activation flow\");",
+              "}",
+              "readInbox(10);"
             ]
           }
         },
@@ -88,8 +117,7 @@
               "    pm.expect(pm.response.text()).to.include(\"CONFIRMED!\");",
               "});",
               "",
-              "pm.globals.set(\"userid\",pm.response.json().userid);",
-              "console.log(pm.globals.get(\"userid\"));"
+              "pm.globals.set(\"userid\",pm.response.json().userid);"
             ]
           }
         }
@@ -130,7 +158,6 @@
               "",
               "",
               "pm.globals.set(\"token\",pm.response.json().authToken);",
-              "console.log(pm.globals.get(\"token\"));",
               "",
               "pm.test(\"Status code is 200\", function () {",
               "    pm.response.to.have.status(200);",
@@ -1885,7 +1912,6 @@
               "",
               "",
               "pm.globals.set(\"token\",pm.response.json().authToken);",
-              "console.log(pm.globals.get(\"token\"));",
               "",
               "pm.test(\"Status code is 200\", function () {",
               "    pm.response.to.have.status(200);",

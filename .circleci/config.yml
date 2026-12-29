@@ -164,6 +164,9 @@ jobs:
           command: |
             newman run test/postman/cboard-api.postman_collection.json \
               --environment test/postman/cboard-qa.postman_environment.json \
+              --env-var "qa_inbox_url=$QA_INBOX_URL" \
+              --env-var "qa_inbox_token=$QA_INBOX_TOKEN" \
+              --env-var "qa_inbox_domain=$QA_INBOX_DOMAIN" \
               --reporters cli,junit \
               --reporter-junit-export ~/junit/newman-results.xml
       - store_test_results:

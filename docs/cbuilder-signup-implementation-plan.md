@@ -1,6 +1,6 @@
 # CBuilder sign-up, Cboard email verification and GTM tracking
 
-**Status** Proposed · **Updated** 2026-12-24 · **Branch** `feat/cbuilder-signup` (cboard-api)
+**Status** cboard-api implemented (§5.1), CBuilder and GTM pending, see `docs/cbuilder-handover.md` · **Updated** 2026-12-29 · **Branch** `feat/cbuilder-signup` (cboard-api)
 **Repos** `cboard-api`, `cboard-ai-builder` (CBuilder) · **GTM** `GTM-5NPJBLKN`
 
 ## 1. Problem and scope

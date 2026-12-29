@@ -97,8 +97,37 @@ const USER_SCHEMA_DEFINITION = {
   isFirstLogin: {
     type: Boolean,
     required: false
+  },
+  // Internal fields: only the server sets them and they are never returned (see INTERNAL_FIELDS).
+  // Product that created the account. Set only at creation.
+  signupSource: {
+    type: String,
+    enum: ['cbuilder']
+  },
+  termsAcceptedAt: {
+    type: Date
+  },
+  // First successful CBuilder login. Absent until it happens.
+  cbuilderActivatedAt: {
+    type: Date
+  },
+  // Conversion waiting to be delivered to the browser. See helpers/cbuilderEvents.
+  pendingAnalyticsEvent: {
+    event: { type: String, enum: ['sign_up', 'cbuilder_activation'] },
+    method: { type: String, enum: ['email', 'google', 'facebook', 'apple'] },
+    eventId: String,
+    createdAt: Date,
+    leaseExpiresAt: Date,
+    deliveries: Number
   }
 };
+
+const INTERNAL_FIELDS = [
+  'signupSource',
+  'termsAcceptedAt',
+  'cbuilderActivatedAt',
+  'pendingAnalyticsEvent'
+];
 
 const USER_SCHEMA_OPTIONS = {
   toObject: {
@@ -117,12 +146,16 @@ const USER_SCHEMA_OPTIONS = {
       if(ret.location && ret.location.ip){
         delete ret.location.ip;
       }
+      INTERNAL_FIELDS.forEach(field => delete ret[field]);
     }
   },
   timestamps: true,
 };
 
 const userSchema = new Schema(USER_SCHEMA_DEFINITION, USER_SCHEMA_OPTIONS);
+
+// Declared here instead of in the field so the temporary users collection does not inherit it.
+userSchema.index({ cbuilderActivatedAt: 1 }, { sparse: true });
 
 userSchema.virtual('communicators', {
   ref: 'Communicator',
@@ -289,25 +322,28 @@ userSchema.statics = {
 
   // Creates an user from a Facebook Profile (+ accessToken)
   // Returns a promise
-  createUserFromFacebook: async function(profile) {
+  createUserFromFacebook: async function(profile, _existingUser, extraFields = {}) {
     const user = getUserFromProfile(profile, 'facebook', User);
     user.isFirstLogin = true;
+    user.set(extraFields);
     const dbUser = await user.save();
     return dbUser;
   },
 
   // Creates an user from a Google Profile (+ accessToken)
   // Returns a promise
-  createUserFromGoogle: async function(profile) {
+  createUserFromGoogle: async function(profile, _existingUser, extraFields = {}) {
     const user = getUserFromProfile(profile, 'google', User);
     user.isFirstLogin = true;
+    user.set(extraFields);
     const dbUser = await user.save();
     return dbUser;
   },
 
-  createUserFromApple: async function(profile) {
+  createUserFromApple: async function(profile, _existingUser, extraFields = {}) {
     const user = getUserFromProfile(profile, 'apple', User);
     user.isFirstLogin = true;
+    user.set(extraFields);
     const dbUser = await user.save();
     return dbUser;
   },

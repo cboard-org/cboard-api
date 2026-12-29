@@ -5,9 +5,11 @@ require('dotenv').config({
 
 const development = require('./env/development');
 const production = require('./env/production');
+const cbuilder = require('./cbuilder');
 const defaults = {
   host: process.env.HOST || 'mongodb',
-  port: process.env.PORT || 8100
+  port: process.env.PORT || 8100,
+  cbuilder
 };
 
 function getConfig() {
