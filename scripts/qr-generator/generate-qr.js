@@ -5,7 +5,7 @@ const fs = require('fs');
 const zlib = require('zlib');
 const vm = require('vm');
 
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const src = fs.readFileSync(path.join(__dirname, 'qrcodegen-v1.8.0-es6.js'), 'utf8');
 const sandbox = {};

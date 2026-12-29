@@ -1,48 +1,17 @@
 //Require the dev-dependencies
 const chai = require('chai');
-const { Express } = require('express');
-const mongoose = require('mongoose');
-const { token } = require('morgan');
 var request = require('supertest');
 const User = require('../api/models/User');
-const should = chai.should();
+chai.should();
 const uuid = require('uuid');
 const Subscription = require('../api/models/Subscription');
 
 const Subscriber = require('../api/models/Subscribers');
-const nock = require('nock');
+const nock = require('nock').default;
 const moment = require('moment');
-
-/**helper nodemailer-mock
- *
- * Prepare nodemailer-mock for not sent emails.
- * @typedef {Object} prepareNodemailerMock
-
-/**
- * Create a test user and generate a token for them.
- *
- * @param {bool} isDisabling -optional to disable mock after use it
- * @returns {void}
- */
-function prepareNodemailerMock(isDisabling = 0) {
-  const mockery = require('mockery');
-  const nodemailerMock = require('nodemailer-mock');
-  if (isDisabling) {
-    mockery.disable();
-    return;
-  }
-
-  mockery.enable({
-    warnOnReplace: false,
-    warnOnUnregistered: false,
-  });
-
-  mockery.registerMock('nodemailer', nodemailerMock);
-}
 
 /**
  * Get the activation token from the last verification email sent to an address.
- * It is only sent by email, the API never returns it.
  *
  * @param {string} email
  * @returns {string|null}
@@ -269,9 +238,14 @@ const subscriber = {
     isBillingRetryPeriod = false,
   }) => {
     const { purchaseToken } = subscriber.transactionData.nativePurchase;
-    nock('https://www.googleapis.com')
-      .post('/oauth2/v4/token')
-      .reply(200);
+    // google-auth-library 10+ requests tokens from oauth2.googleapis.com.
+    nock('https://oauth2.googleapis.com')
+      .post('/token')
+      .reply(200, {
+        access_token: 'mockAccessToken',
+        expires_in: 3600,
+        token_type: 'Bearer',
+      });
     if (isValidToken) {
       const getExpiryDateTimeStamp = () => {
         const getExpiryTimeMillis = () => {
@@ -383,13 +357,6 @@ const gpt = {
   toEditData: { phrase: 'what you to think' } 
 }
 
-async function prepareDb() {
-  await mongoose.connect('mongodb://127.0.0.1:27017/cboard-api');
-  await mongoose.connection.db.dropDatabase();
-  console.log('Database droped');
-  return true;
-}
-
 /*generate email to create new users*/
 function generateEmail() {
   return `test.${uuid.v4()}@example.com`;
@@ -435,8 +402,11 @@ async function prepareUser(server, overrides = {}) {
 
   const userId = activateUser.body.userid;
 
-  // The API ignores the role on sign up
-  if (data.role) await User.updateOne({ _id: userId }, { role: data.role });
+  // Sign-up always makes a regular user. A test that needs another role sets
+  // it on the stored user.
+  if (data.role && data.role !== 'user') {
+    await User.updateOne({ _id: userId }, { role: data.role });
+  }
 
   const login = await request(server)
     .post('/user/login')
@@ -501,13 +471,11 @@ async function createMochaBoard(server, token, email) {
 }
 
 module.exports = {
-  prepareNodemailerMock,
   getActivationToken,
   verifyListProperties,
   verifyBoardProperties,
   verifyUserProperties,
   verifyCommunicatorProperties,
-  prepareDb,
   prepareUser,
   deleteMochaUsers,
   createCommunicator,

@@ -780,7 +780,6 @@ paths:
         - Bearer: []
       x-security-scopes:
         - admin
-        - user
       parameters:
         - $ref: "#/parameters/PageParameter"
         - $ref: "#/parameters/LimitParameter"
@@ -2125,6 +2124,9 @@ definitions:
       success:
         type: number
         description: returns 1 if successful
+      url:
+        type: string
+        description: generated verifying url, returned only where the API is configured to
       message:
         type: string 
         description: a short comment

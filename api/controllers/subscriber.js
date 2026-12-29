@@ -1,13 +1,12 @@
 
 const { gapiAuth } = require('../helpers/auth');
-const { google } = require('googleapis');
-const playConsole = google.androidpublisher('v3');
 const ObjectId = require('mongoose').Types.ObjectId;
 const mongoose = require('mongoose');
 
 
 const Subscriber = require('../models/Subscribers');
 const { getAuthDataFromReq } = require('../helpers/auth');
+const { isSchemaField } = require('../helpers/document');
 const PayPal = require('../helpers/paypal');
 const paypal = new PayPal({});
 
@@ -203,7 +202,7 @@ async function getSubscriber(req, res) {
           ...decodedTransaction
         };
         subscriber.status = subscriber.transaction.subscriptionState;
-      } catch (err) {
+      } catch {
         return res.status(200).json({
           ok: false,
           data: {
@@ -301,6 +300,7 @@ async function updateSubscriber(req, res) {
     });
   }
   for (let key in req.body) {
+    if (!isSchemaField(subscriber, key)) continue;
     const keyCreatedAt = subscriber[key]?.createdAt;
     subscriber[key] = keyCreatedAt
       ? { ...req.body[key], createdAt: keyCreatedAt, updatedAt: new Date() }
@@ -402,7 +402,7 @@ async function createTransaction(req, res) {
       // get subscription from paypal API
       const remoteData = await paypal.getSubscriptionDetails(req.body.subscriptionId);
       transaction = parseSubscriptionDetails(transaction, remoteData);
-    } catch (err) {
+    } catch {
       return res.status(200).json({
         ok: false,
         data: {
@@ -527,7 +527,7 @@ async function createTransaction(req, res) {
       { _id: subscriberId },
       updatedObject,
       {
-        new: true,
+        returnDocument: 'after',
         runValidators: true
       }
     );

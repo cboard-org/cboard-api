@@ -1,6 +1,5 @@
 const passport = require('passport');
 const FacebookTokenStrategy = require('passport-facebook-token');
-const config = require('../../config');
 const UserController = require('../controllers/user');
 
 const FBStrategy = {

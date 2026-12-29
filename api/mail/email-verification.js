@@ -146,7 +146,7 @@ module.exports = function(mongoose) {
    */
   var configure = function(optionsToConfigure, callback) {
     for (let key in optionsToConfigure) {
-      if (optionsToConfigure.hasOwnProperty(key)) {
+      if (Object.hasOwn(optionsToConfigure, key)) {
         options[key] = optionsToConfigure[key];
       }
     }
@@ -156,7 +156,7 @@ module.exports = function(mongoose) {
     transporter = nodemailer.createTransport(options.transportOptions);
 
     // verify connection configuration
-    transporter.verify(function(error, success) {
+    transporter.verify(function(error) {
       if (error) {
         console.log(error);
       } else {
@@ -482,6 +482,10 @@ module.exports = function(mongoose) {
           user;
 
         delete userData[options.URLFieldName];
+        // Sign-up never sets these, so the account starts with the defaults.
+        ['role', 'provider', 'google', 'facebook', 'apple'].forEach(field => {
+          delete userData[field];
+        });
         user = new User(userData);
 
         // save the temporary user to the persistent user collection

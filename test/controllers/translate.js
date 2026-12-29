@@ -1,7 +1,6 @@
 process.env.NODE_ENV = 'test';
 
 const request = require('supertest');
-const chai = require('chai');
 
 const helper = require('../helper');
 
@@ -11,8 +10,7 @@ describe('Translate API calls', function () {
   let server;
 
   before(async function () {
-    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
-    server = require('../../app'); //register mocks before require the original dependency
+    server = require('../../app');
     helper.userData.email = helper.generateEmail();
     user = await helper.prepareUser(server, {
       role: 'user',
@@ -21,7 +19,6 @@ describe('Translate API calls', function () {
   });
 
   after(async function () {
-    helper.prepareNodemailerMock(true); //disable mockery
     await helper.deleteMochaUsers();
   });
 

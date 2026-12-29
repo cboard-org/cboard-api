@@ -7,9 +7,6 @@ const BASE_URL = process.env.SUBDOMAINS === 'app,api.app,wiki' && process.env.UR
     : devConfig.PAYPAL_API_URL;
 
 const getAccessToken = async () => {
-    const headers = {
-        'Content-Type': 'application/x-www-form-urlencoded'
-    };
     const auth = {
         username: process.env.PAYPAL_API_CLIENT_ID || '',
         password: process.env.PAYPAL_API_CLIENT_SECRET || '',

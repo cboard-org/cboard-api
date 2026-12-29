@@ -1,68 +1,70 @@
 const { v1: uuidv1 } = require('uuid');
-
-const azure = require('azure-storage');
-const blobService = azure.createBlobService(
-  process.env.AZURE_STORAGE_CONNECTION_STRING
-);
+const { BlobServiceClient } = require('@azure/storage-blob');
 
 module.exports = {
   createBlockBlobFromText
 };
 
-function createContainerIfNotExists(shareName) {
-  return new Promise((resolve, reject) => {
-    blobService.createContainerIfNotExists(shareName, function(error, result) {
-      if (!error) {
-        resolve(result);
-      } else {
-        reject(error);
-      }
-    });
-  });
+// The SDK has no client-side timeout, so a dead connection would hang the upload.
+const UPLOAD_TIMEOUT_IN_MS = 2 * 60 * 1000;
+
+let blobServiceClient;
+
+// Created on first use so the app can start without storage credentials.
+function getBlobServiceClient() {
+  if (!blobServiceClient) {
+    const connectionString = process.env.AZURE_STORAGE_CONNECTION_STRING;
+    if (!connectionString) {
+      throw new Error('AZURE_STORAGE_CONNECTION_STRING is not set');
+    }
+
+    blobServiceClient = BlobServiceClient.fromConnectionString(
+      connectionString,
+      // One immediate retry; imageProcessor.js already retries on top.
+      { retryOptions: { maxTries: 2 } }
+    );
+  }
+
+  return blobServiceClient;
 }
 
-// Returns [file:BlobResult, fileUrl:string]
+// Returns [uploadResponse:BlobUploadCommonResponse, fileUrl:string]
 async function createBlockBlobFromText(
   containerName,
   fileName,
   file,
   prefix = ''
 ) {
-  await createContainerIfNotExists(containerName);
+  const containerClient =
+    getBlobServiceClient().getContainerClient(containerName);
+  const abortSignal = AbortSignal.timeout(UPLOAD_TIMEOUT_IN_MS);
+  // Check first: a SAS token may be able to read containers but not create them.
+  if (!(await containerClient.exists({ abortSignal }))) {
+    await containerClient.createIfNotExists({ abortSignal });
+  }
 
   const { buffer, mimetype } = file;
 
-  const options = {};
+  const options = { abortSignal };
   if (mimetype && mimetype.length) {
     const cacheMaxAgeInSeconds = 31536000;
-    options.contentSettings = {
-      contentType: mimetype,
-      cacheControl: `max-age=${cacheMaxAgeInSeconds}`
+    options.blobHTTPHeaders = {
+      blobContentType: mimetype,
+      blobCacheControl: `max-age=${cacheMaxAgeInSeconds}`
     };
   }
 
   const ts = Math.round(new Date().getTime() / 1000);
-  const uuidSuffix = uuidv1()
-    .split('-')
-    .pop();
+  const uuidSuffix = uuidv1().split('-').pop();
   const finalName = `${prefix}_${ts}_${uuidSuffix}_${fileName
     .toLowerCase()
     .trim()}`;
 
-  return new Promise((resolve, reject) => {
-    blobService.createBlockBlobFromText(
-      containerName,
-      finalName,
-      buffer,
-      options,
-      function(error, file) {
-        if (error) {
-          reject(error);
-          return;
-        }
+  const blockBlobClient = containerClient.getBlockBlobClient(finalName);
+  const uploadResponse = await blockBlobClient.uploadData(buffer, options);
 
-        resolve([file, blobService.getUrl(file.container, file.name)]);
-      }
-    );
-  });
+  // With a SAS connection string the client URL includes the token. Drop it.
+  const [fileUrl] = blockBlobClient.url.split('?');
+
+  return [uploadResponse, fileUrl];
 }

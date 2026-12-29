@@ -3,6 +3,7 @@ process.env.NODE_ENV = 'test';
 const request = require('supertest');
 
 const helper = require('../helper');
+const Subscriber = require('../../api/models/Subscribers');
 
 //Parent block
 describe('Subscriber API calls', function() {
@@ -16,8 +17,7 @@ describe('Subscriber API calls', function() {
   } = helper.subscriber;
 
   before(async function() {
-    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
-    server = require('../../app'); //register mocks before require the original dependency
+    server = require('../../app');
     user = await helper.prepareUser(server, {
       role: 'user',
       email: helper.generateEmail(),
@@ -25,7 +25,6 @@ describe('Subscriber API calls', function() {
   });
 
   after(async function() {
-    helper.prepareNodemailerMock(true); //disable mockery
     await helper.deleteMochaUsers();
   });
 
@@ -123,7 +122,7 @@ describe('Subscriber API calls', function() {
 
     it('it should not creates a transaction field if user is not registered', async function() {
       const mockTransactionData = transactionData;
-      const res = await request(server)
+      await request(server)
         .post(`/subscriber/${subscriber._id}/transaction`)
         .send(mockTransactionData)
         .set('Accept', 'application/json')
@@ -287,13 +286,12 @@ describe('Subscriber API calls', function() {
   });
 
   describe('get /subscriber/${subscriber.userId}', function() {
-    let subscriber;
     let diferentUser;
     let adminUser;
     before(async function() {
-      subscriber = await createSubscriber(user.userId);
+      await createSubscriber(user.userId);
 
-      const server = require('../../app'); //register mocks before require the original dependency
+      const server = require('../../app');
       diferentUser = await helper.prepareUser(server, {
         role: 'user',
         email: helper.generateEmail(),
@@ -426,6 +424,8 @@ describe('Subscriber API calls', function() {
   describe('patch /subscriber/${subscriberId}', function() {
     const { subscriberData: newSubscriberData } = helper.subscriber;
     const { mockPurchaseTokenVerification } = helper.subscriber;
+    let subscriber;
+    let diferentUser;
     before(async function() {
       subscriber = await createSubscriber(user.userId);
 
@@ -438,6 +438,7 @@ describe('Subscriber API calls', function() {
 
     after(async function() {
       await deleteSubscriber(user.userId);
+      await deleteSubscriber(diferentUser.userId);
     });
 
     it('it should not update a subscriber object in database if user is not loged.', async function() {
@@ -474,6 +475,36 @@ describe('Subscriber API calls', function() {
       subscriberRes.should.to.not.have.property('updatedAt');
     });
 
+    it('it should only update the subscriber named in the URL, whatever the body says.', async function() {
+      const other = await createSubscriber(diferentUser.userId);
+      const otherSubscriber = () => Subscriber.findById(other._id).lean();
+      const before = await otherSubscriber();
+
+      // Body keys that can decide which document save() writes to.
+      const redirects = {
+        _id: other._id,
+        $where: { _id: { $exists: true }, userId: diferentUser.userId },
+        _doc: { _id: { $exists: true }, userId: diferentUser.userId },
+      };
+
+      for (const [key, value] of Object.entries(redirects)) {
+        const status = `edited with a foreign ${key}`;
+        await request(server)
+          .patch(`/subscriber/${subscriber._id}`)
+          .send({ status, [key]: value })
+          .set('Authorization', `Bearer ${user.token}`)
+          .set('Accept', 'application/json')
+          .expect('Content-Type', /json/)
+          .expect(200);
+
+        const stored = await Subscriber.findById(subscriber._id).lean();
+        stored.should.include({ status, userId: user.userId });
+      }
+
+      const after = await otherSubscriber();
+      after.should.deep.equal(before);
+    });
+
     it('it should not update a subscriber object in database if the transaction purchase token is invalid.', async function() {
       const subscriberData = {
         ...newSubscriberData,
@@ -502,7 +533,7 @@ describe('Subscriber API calls', function() {
         },
         transaction: null,
       };
-      const res = await request(server)
+      await request(server)
         .patch(`/subscriber/${subscriber._id}`)
         .send(subscriberData)
         .set('Authorization', `Bearer ${user.token}`)
@@ -567,7 +598,7 @@ describe('Subscriber API calls', function() {
     });
 
     it('it should not delete a subscriber if auth is not present', async function() {
-      const res = await request(server)
+      await request(server)
         .delete(`/subscriber/${subscriber._id}`)
         .set('Accept', 'application/json')
         .expect('Content-Type', /json/)
@@ -575,7 +606,7 @@ describe('Subscriber API calls', function() {
     });
 
     it('it should not delete a subscriber if user is not admin', async function() {
-      const res = await request(server)
+      await request(server)
         .delete(`/subscriber/${subscriber._id}`)
         .set('Accept', 'application/json')
         .set('Authorization', `Bearer ${user.token}`)

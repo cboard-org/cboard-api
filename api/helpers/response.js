@@ -37,7 +37,9 @@ const paginatedResponse = async (
   try {
     data = await queryModel.exec();
     total = await model.countDocuments(query).exec();
-  } catch (e) {}
+  } catch {
+    // On a query error, respond with the defaults set above.
+  }
 
   return {
     total,

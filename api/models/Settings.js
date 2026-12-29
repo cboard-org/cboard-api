@@ -38,7 +38,9 @@ settingsSchema.statics = {
     let settings = null;
     try {
       settings = await Settings.findOne({ user: user.id }).exec();
-    } catch (e) {}
+    } catch {
+      // A failed lookup is handled like missing settings.
+    }
 
     // No settings yet? We need to create them
     if (!settings) {
@@ -47,7 +49,9 @@ settingsSchema.statics = {
 
       try {
         settings = await settings.save();
-      } catch (e) {}
+      } catch {
+        // If the save fails, the unsaved settings are returned.
+      }
     }
 
     if (settings) {

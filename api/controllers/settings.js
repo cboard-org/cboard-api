@@ -31,7 +31,7 @@ async function updateSettings(req, res) {
     const settings = await Settings.findByIdAndUpdate(
       userSettings.id,
       userSettings,
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
     return res.status(200).json(settings.toJSON());
   } catch (err) {

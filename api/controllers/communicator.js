@@ -1,5 +1,6 @@
 const { paginatedResponse } = require('../helpers/response');
 const { getORQuery } = require('../helpers/query');
+const { assignSchemaFields } = require('../helpers/document');
 const Communicator = require('../models/Communicator');
 const { canAccessCommunicator } = require('../helpers/auth');
 
@@ -101,7 +102,7 @@ async function getCommunicator(req, res) {
 
 async function updateCommunicator(req, res) {
   const id = req.swagger.params.id.value;
-  let communicator = null;
+  let communicator;
   try {
     communicator = await Communicator.findById(id).exec();
     // 404 instead of 403 for non-owners: the client logs the user out on any 403.
@@ -135,9 +136,7 @@ async function updateCommunicator(req, res) {
     delete updateData.email;
   }
 
-  for (let key in updateData) {
-    communicator[key] = updateData[key];
-  }
+  assignSchemaFields(communicator, updateData);
 
   try {
     const dbCommunicator = await communicator.save();

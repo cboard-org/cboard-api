@@ -22,7 +22,6 @@ describe('CBuilder API calls', function() {
   let TempUser;
 
   before(async function() {
-    helper.prepareNodemailerMock();
     server = require('../../app');
     nev = require('../../api/mail').nev;
     events = require('../../api/helpers/cbuilderEvents');
@@ -36,7 +35,6 @@ describe('CBuilder API calls', function() {
   });
 
   after(async function() {
-    helper.prepareNodemailerMock(true);
     config.INTERNAL_API_KEY = originalKey;
     await helper.deleteMochaUsers();
     await RateLimit.deleteMany({});

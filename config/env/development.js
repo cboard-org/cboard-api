@@ -4,6 +4,9 @@ const constants = require('../constants');
 
 module.exports = {
   env: 'development',
+  // The sign-up response repeats the activation code, because tests and
+  // local development cannot read the email that carries it.
+  signUpReturnsActivationCode: true,
   databaseUrl: process.env.MONGO_URL || 'mongodb://127.0.0.1/cboard-api',
   session: {
     secret: process.env.API_SESSION_SECRET || 's3Cur3'
@@ -14,17 +17,6 @@ module.exports = {
     expiresIn: process.env.JWT_EXPIRES_IN || constants.JWT_DEFAULT_EXPIRES_IN
   },
   facebook: {
-    APP_ID: process.env.FACEBOOK_APP_ID,
-    APP_SECRET: process.env.FACEBOOK_APP_SECRET,
-    CALLBACK_URL: process.env.FACEBOOK_CALLBACK_URL,
-    PROFILE_FIELDS: [
-      'id',
-      'emails',
-      'name',
-      'displayName',
-      'gender',
-      'picture'
-    ],
     SCOPE: ['public_profile', 'email']
   },
   google: {

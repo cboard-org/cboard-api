@@ -143,6 +143,12 @@ const USER_SCHEMA_OPTIONS = {
       if (ret.authToken) {
         delete ret.authToken;
       }
+      // Provider sign-in tokens stay on the server. No client reads them.
+      ['google', 'facebook', 'apple'].forEach(provider => {
+        if (ret[provider]) {
+          delete ret[provider].token;
+        }
+      });
       if(ret.location && ret.location.ip){
         delete ret.location.ip;
       }
@@ -220,17 +226,15 @@ userSchema.path('password').validate(function(password) {
 /**
  * Pre-save hook
  */
-userSchema.pre('save', function(next) {
-  if (!this.isNew) return next();
+userSchema.pre('save', function() {
+  if (!this.isNew) return;
 
   const { facebook, google, apple, password } = this;
   const isValidUser =
     validatePresenceOf(password) || facebook.token || google.token || apple.token;
 
   if (!isValidUser && !this.skipValidation()) {
-    next(new Error('Invalid password'));
-  } else {
-    next();
+    throw new Error('Invalid password');
   }
 });
 
@@ -305,7 +309,9 @@ userSchema.statics = {
     try {
       await user.save();
       success = true;
-    } catch (e) {}
+    } catch {
+      // A failed save leaves success as false.
+    }
 
     return success;
   },
@@ -315,7 +321,9 @@ userSchema.statics = {
 
     try {
       user = await this.findById(id).exec();
-    } catch (e) {}
+    } catch {
+      // A failed lookup leaves user as null.
+    }
 
     return user ? user.toJSON() : null;
   },

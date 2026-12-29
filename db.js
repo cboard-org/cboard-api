@@ -16,11 +16,14 @@ mongoose.connection.on('disconnected', () =>
   console.log('Disconnected from database')
 );
 
-process.on('SIGINT', () =>
-  mongoose.connection.close(() => {
+// Mongoose 7+ no longer accepts a callback in close().
+process.on('SIGINT', async () => {
+  try {
+    await mongoose.connection.close();
     console.log('Finished App and disconnected from database');
+  } finally {
     process.exit(0);
-  })
-);
+  }
+});
 
 module.exports = mongoose.connection;

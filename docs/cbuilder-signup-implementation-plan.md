@@ -1,6 +1,6 @@
 # CBuilder sign-up, Cboard email verification and GTM tracking
 
-**Status** cboard-api implemented (§5.1), CBuilder and GTM pending, see `docs/cbuilder-handover.md` · **Updated** 2026-12-29 · **Branch** `feat/cbuilder-signup` (cboard-api)
+**Status** cboard-api implemented (§5.1), CBuilder and GTM pending, handed over separately · **Updated** 2026-12-29 · **Branch** `feat/cbuilder-signup` (cboard-api)
 **Repos** `cboard-api`, `cboard-ai-builder` (CBuilder) · **GTM** `GTM-5NPJBLKN`
 
 ## 1. Problem and scope
@@ -58,6 +58,8 @@ Successful CBuilder login → atomically record first login and pending event
 ## 5. Work breakdown
 
 ### 5.1 cboard-api
+
+> Implementation note: `POST /user` follows `signUpReturnsActivationCode` from `master`. It is off in production unless `SIGNUP_RETURNS_ACTIVATION_CODE=true`, and on in development and tests, so Postman does not need a QA inbox. The `/cbuilder/*` endpoints never return the code.
 
 **A1. Fix Cboard verification and share it with CBuilder** (`api/controllers/user.js`, `api/mail/index.js`, `api/mail/email-verification.js`)
 

@@ -10,12 +10,10 @@ describe("Find location of unlogged user", async function () {
 
   before(async function () {
     publicIp = '191.213.233.162';
-    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
-    server = require('../../app'); //register mocks before require the original dependency
+    server = require('../../app');
   });
 
   after(async function () {
-    helper.prepareNodemailerMock(true);
     await helper.deleteMochaUsers();
   });
 

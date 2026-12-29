@@ -15,14 +15,12 @@ const Board = require('../../api/models/Board');
 //Parent block
 describe('Access API calls', function () {
   let adminUser;
-  let regularUser;
   let server;
   let testBoardId;
   let testBoardId2;
 
   before(async function () {
-    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
-    server = require('../../app'); //register mocks before require the original dependency
+    server = require('../../app');
   });
 
   beforeEach(async function () {
@@ -34,7 +32,7 @@ describe('Access API calls', function () {
     });
 
     // Create regular user
-    regularUser = await helper.prepareUser(server, {
+    await helper.prepareUser(server, {
       role: 'user',
       email: helper.generateEmail(),
     });
@@ -50,7 +48,6 @@ describe('Access API calls', function () {
   });
 
   after(async function () {
-    helper.prepareNodemailerMock(true); //disable mockery
     await helper.deleteMochaUsers();
     await Board.deleteMany({ author: 'cboard mocha test' });
     const clients = await AccessClient.find({ 'contact.name': /mocha test/i });

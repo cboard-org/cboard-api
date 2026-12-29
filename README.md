@@ -59,7 +59,6 @@ GOOGLE_CALLBACK_URL=your_google_callback_url
 INTERNAL_API_KEY=your_internal_api_key
 JWT_SECRET=your_jwt_secret
 MONGO_URL=your_mongo_url
-REACT_APP_DEV_API_URL=your_react_app_dev_api_url
 SENDGRID_API_KEY=your_sendgrid_api_key
 ```
 
@@ -134,12 +133,7 @@ cboard-api/test/postman
 
 There, you can find a **postman collection file**. This file can be imported as a new collection into Postman and you will see a list of requests and tests that you can use to exercise the cboard API.
 Note: you will need a deployed and well configured cboard-api instance running on your server to execute the tests against to.
-
-The activation link is only sent by email, so the activation request reads it from a QA inbox. Set these variables to run the complete collection (in CircleCI, `QA_INBOX_URL`, `QA_INBOX_TOKEN` and `QA_INBOX_DOMAIN`):
-
-- `qa_inbox_url`: endpoint that returns the content of the emails sent to an address, with `{email}` as placeholder.
-- `qa_inbox_token`: optional Bearer token for that endpoint.
-- `qa_inbox_domain`: domain of the test addresses that inbox receives.
+The collection activates its test user with the `url` field of the sign-up response. An instance that runs in production mode leaves that field out unless `SIGNUP_RETURNS_ACTIVATION_CODE=true` is set.
 
 ![Cboard API Postman](public/images/postman.png)
 
@@ -152,6 +146,12 @@ The command to run the Mocha tests is simply:
 ```
 npm test
 ```
+
+The tests start their own temporary MongoDB with [mongodb-memory-server](https://github.com/typegoose/mongodb-memory-server), so you don't need a database running. The first run downloads the MongoDB binary and caches it in `~/.cache/mongodb-binaries`. The MongoDB version is set under `config.mongodbMemoryServer` in `package.json`.
+
+### Lint
+
+Run `npm run lint`. Existing findings are recorded in `eslint-suppressions.json`. If you fix one, lint (and the pre-commit hook) fails until you update the baseline: run `npx eslint . --prune-suppressions` and commit the updated file with your fix.
 
 ## License
 

@@ -1,7 +1,6 @@
 'use strict';
 
 const mongoose = require('mongoose');
-const constants = require('../constants');
 const Schema = mongoose.Schema;
 
 const RESETPASSWORD_SCHEMA_DEFINITION = {

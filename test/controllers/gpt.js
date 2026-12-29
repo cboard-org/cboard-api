@@ -2,7 +2,7 @@ process.env.NODE_ENV = 'test';
 
 const request = require('supertest');
 const helper = require('../helper');
-const nock = require('nock');
+const nock = require('nock').default;
 
 //Parent block
 describe('GPT API calls', function() {
@@ -10,8 +10,7 @@ describe('GPT API calls', function() {
   let server;
 
   before(async function() {
-    helper.prepareNodemailerMock(); //enable mockery and replace nodemailer with nodemailerMock
-    server = require('../../app'); //register mocks before require the original dependency
+    server = require('../../app');
     helper.userData.email = helper.generateEmail();
     user = await helper.prepareUser(server, {
       role: 'user',
@@ -20,7 +19,6 @@ describe('GPT API calls', function() {
   });
 
   after(async function() {
-    helper.prepareNodemailerMock(true); //disable mockery
     await helper.deleteMochaUsers();
   });
 
@@ -28,7 +26,7 @@ describe('GPT API calls', function() {
     const toEditData = helper.gpt.toEditData;
 
     it('it should return error if user is not logged.', async function() {
-      const res = await request(server)
+      await request(server)
         .post('/gpt/edit')
         .send(toEditData)
         .set('Accept', 'application/json')
@@ -37,9 +35,18 @@ describe('GPT API calls', function() {
     });
 
     it('it should return error if phrase is not completed.', async function() {
-      const res = await request(server)
+      await request(server)
         .post('/gpt/edit')
         .send({})
+        .set('Authorization', `Bearer ${user.token}`)
+        .set('Accept', 'application/json')
+        .expect('Content-Type', /json/)
+        .expect(400);
+    });
+
+    it('it should return error if the request has no body.', async function() {
+      await request(server)
+        .post('/gpt/edit')
         .set('Authorization', `Bearer ${user.token}`)
         .set('Accept', 'application/json')
         .expect('Content-Type', /json/)

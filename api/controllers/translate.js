@@ -13,7 +13,9 @@ async function translateRequest(req, res) {
 
     try {
       translated = await translate.getText(current, { from, to });
-    } catch (e) {}
+    } catch {
+      // Keep the original label when the translation fails.
+    }
 
     i10nLabels[current] = translated;
 

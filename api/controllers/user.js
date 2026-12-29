@@ -93,8 +93,16 @@ async function getSubscriber(user) {
   return {};
 }
 
-// Only these fields can be set by the client on sign up. The rest, like the role, are decided by the server.
-const CREATABLE_FIELDS = ['name', 'email', 'password', 'birthdate', 'locale'];
+// The fields a sign-up may set. Every other field of a new account, its role
+// included, starts at the schema's default.
+const SIGNUP_FIELDS = [
+  'name',
+  'email',
+  'password',
+  'birthdate',
+  'locale',
+  'location'
+];
 
 /**
  * Creates the pending user of a registration, for Cboard and CBuilder.
@@ -119,7 +127,7 @@ function registerTempUser(fields, tempFields) {
 
 async function createUser(req, res) {
   const fields = { isFirstLogin: true };
-  CREATABLE_FIELDS.forEach(field => {
+  SIGNUP_FIELDS.forEach(field => {
     if (req.body[field] !== undefined) fields[field] = req.body[field];
   });
 
@@ -170,9 +178,14 @@ async function createUser(req, res) {
     });
   }
 
-  // The activation token must only travel by email: returning it would let anyone skip the verification.
   return res.status(200).json({
     success: 1,
+    // The activation code goes out by email. The response repeats it only
+    // where the configuration asks for it: a field that is undefined is left
+    // out of the JSON.
+    url: config.signUpReturnsActivationCode
+      ? tempUser[nev.options.URLFieldName]
+      : undefined,
     message:
       'An email has been sent to you. Please check it to verify your account.'
   });
@@ -486,6 +499,9 @@ async function updateUser(req, res) {
   }
   for (let key in req.body) {
     if (UPDATEABLE_FIELDS.includes(key)) {
+      // Only an admin changes an account's email. A profile update from
+      // anyone else keeps the stored one and applies the other fields.
+      if (key === 'email' && !req.user.isAdmin) continue;
 
       if (key === 'location') {
         if ((user.location && user.location.country) || isLocalIp(req.ip)) continue;
@@ -655,7 +671,7 @@ async function forgotPassword(req, res) {
       await ResetPassword.deleteOne({ _id: resetPassword.id });
     }
     //creating the token to be sent to the forgot password form
-    token = crypto.randomBytes(32).toString('hex');
+    const token = crypto.randomBytes(32).toString('hex');
     //hashing the password to store in the db node.js
     bcrypt.genSalt(8, function (err, salt) {
       bcrypt.hash(token, salt, async function (err, hash) {
@@ -715,52 +731,72 @@ async function forgotPassword(req, res) {
 async function storePassword(req, res) {
   const { userid, password, token } = req.body;
 
+  // One answer for every way a reset link can be wrong, so the response does
+  // not say which part failed.
+  const rejectLink = () =>
+    res.status(400).json({
+      message: 'This reset link is not valid or has expired. Request a new one.'
+    });
+
+  if (typeof password !== 'string' || !password.length) {
+    return res.status(400).json({
+      message: 'A new password is required.'
+    });
+  }
+  if (
+    typeof userid !== 'string' ||
+    typeof token !== 'string' ||
+    !token.length
+  ) {
+    return rejectLink();
+  }
+
   try {
     const resetPassword = await ResetPassword.findOne({
       userId: userid,
       status: false
     }).exec();
-    if (!resetPassword) {
-      return res.status(500).json({
-        message: 'Expired time to reset password! ',
-        error: err.message
+    if (!resetPassword || !resetPassword.resetPasswordToken) {
+      return rejectLink();
+    }
+
+    const isTokenValid = await bcrypt.compare(
+      token,
+      resetPassword.resetPasswordToken
+    );
+    const isExpired =
+      !resetPassword.resetPasswordExpires ||
+      moment.utc().isAfter(resetPassword.resetPasswordExpires);
+    if (!isTokenValid || isExpired) {
+      return rejectLink();
+    }
+
+    const hash = await bcrypt.hash(password, 8);
+
+    // A link works once: take the request out before changing the password,
+    // so a second call with the same token finds nothing.
+    const { deletedCount } = await ResetPassword.deleteOne({
+      _id: resetPassword._id,
+      status: false
+    });
+    if (deletedCount !== 1) {
+      return rejectLink();
+    }
+
+    const user = await User.findOneAndUpdate(
+      { _id: userid },
+      { password: hash }
+    );
+    if (!user) {
+      return res.status(404).json({
+        message: 'No user found with that ID.'
       });
     }
-    // the token and the hashed token in the db are verified befor updating the password
-    bcrypt.compare(token, resetPassword.token, function (errBcrypt, resBcrypt) {
-      let expireTime = moment.utc(resetPassword.expire);
-      let currentTime = new Date();
-      //hashing the password to store in the db node.js
-      bcrypt.genSalt(8, function (err, salt) {
-        bcrypt.hash(password, salt, async function (err, hash) {
-          const user = await User.findOneAndUpdate(
-            { _id: userid },
-            { password: hash }
-          );
-          if (!user) {
-            return res.status(404).json({
-              message: 'No user found with that ID.'
-            });
-          }
-          try {
-            await ResetPassword.findOneAndUpdate(
-              { id: resetPassword.id },
-              { status: true }
-            );
-            const response = {
-              success: 1,
-              url: token,
-              message: 'Success! We have reset your password.'
-            };
-            return res.status(200).json(response);
-          } catch (err) {
-            return res.status(500).json({
-              message: 'ERROR: reset your password email FAILED ',
-              error: err.message
-            });
-          }
-        });
-      });
+
+    return res.status(200).json({
+      success: 1,
+      url: token,
+      message: 'Success! We have reset your password.'
     });
   } catch (err) {
     return res.status(500).json({

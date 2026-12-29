@@ -5,12 +5,7 @@ jobs:
   build:
     docker:
       # The Node version should always match what's in .nvmrc.
-      - image: cimg/node:26.5.1
-        auth:
-          username: cboardci
-          password: $DOCKERHUB_PASSWORD
-      # Mongoose 8 / MongoDB Node driver 6 require MongoDB >= 4.2 (wire version 8).
-      - image: mongo:6.0
+      - image: cimg/node:26.15.1
         auth:
           username: cboardci
           password: $DOCKERHUB_PASSWORD
@@ -20,18 +15,17 @@ jobs:
       - restore_cache:
           keys:
             # when lock file changes, use increasingly general patterns to restore cache
-            - npm-packages-v1-{{ .Branch }}-{{ checksum "package-lock.json" }}
-            - npm-packages-v1-{{ .Branch }}-
-            - npm-packages-v1-
-      # Install and save node_modules to cache
+            - npm-packages-v2-{{ .Branch }}-{{ checksum "package-lock.json" }}
+            - npm-packages-v2-{{ .Branch }}-
+            - npm-packages-v2-
+      # Install node_modules
       - run:
           name: Install dependencias 
           command: |
             npm ci
-      - save_cache:
-          paths:
-            - ~/.npm
-          key: npm-packages-v1-{{ .Branch }}-{{ checksum "package-lock.json" }}
+      - run:
+          name: Lint
+          command: npm run lint
       - run:
           name: Decrypt the Google auth file 
           command: |
@@ -66,8 +60,14 @@ jobs:
       # run tests
       - run: 
           name: Run Unitests
-          command: MOCHA_FILE=~/junit/test-results.xml ./node_modules/.bin/mocha test --recursive --reporter mocha-junit-reporter --exit
-          when: always
+          command: ./node_modules/.bin/mocha test --recursive --reporter ./scripts/mocha-ci-reporter.js --reporter-option output=$HOME/junit/test-results.xml --exit
+      # Save after the tests: they download the MongoDB binary on first run.
+      - save_cache:
+          paths:
+            - ~/.npm
+            # MongoDB binary that mongodb-memory-server downloads for the tests.
+            - ~/.cache/mongodb-binaries
+          key: npm-packages-v2-{{ .Branch }}-{{ checksum "package-lock.json" }}
       - store_test_results:
           path: ~/junit
       - store_artifacts:
@@ -75,25 +75,13 @@ jobs:
   image:
     docker:
       # The Node version should always match what's in .nvmrc.
-      - image: cimg/node:26.5.1
+      - image: cimg/node:26.15.1
         auth:
           username: cboardci
           password: $DOCKERHUB_PASSWORD 
     working_directory: ~/repo
     steps:
       - checkout
-      - restore_cache:
-          keys:
-            # when lock file changes, use increasingly general patterns to restore cache
-            - npm-packages-v1-{{ .Branch }}-{{ checksum "package-lock.json" }}
-            - npm-packages-v1-{{ .Branch }}-
-            - npm-packages-v1-
-      # Install and save node_modules to cache
-      - run: npm ci
-      - save_cache:
-          paths:
-            - ~/.npm
-          key: npm-packages-v1-{{ .Branch }}-{{ checksum "package-lock.json" }}
       # Build Docker Image
       # https://circleci.com/docs/2.0/building-docker-images/#overview
       - setup_remote_docker:   # (2)
@@ -139,7 +127,8 @@ jobs:
             AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBK9FTOTcgK0KgvdqdUhPLfvnDhzbViGnvtaXWg1XKgq2LEzgUTaHwyDsV5lZ3NnXimwptzF6GvO3u1ySlR2C19s=' >> ~/.ssh/known_hosts
             ssh $SSH_USERNAME@$SSH_SERVER 'bash -ic \
             "docker image prune -f && \
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock --mount type=bind,src=$HOME/.docker/config.json,dst=/root/.docker/config.json,readonly cboard/cboard-bootstrap pull && \
+            docker pull cboard/cboard-bootstrap && \
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock --mount type=bind,src=$HOME/.docker/config.json,dst=/root/.docker/config.json,readonly cboard/cboard-bootstrap pull cboard-api && \
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock cboard/cboard-bootstrap stop cboard-api && \
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock cboard/cboard-bootstrap kill cboard-api && \
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock --env-file /home/sharedFolder/env.qa.cboard-api   cboard/cboard-bootstrap up -d --no-deps cboard-api && \
@@ -152,7 +141,7 @@ jobs:
           success_message: '**${CIRCLE_USERNAME}** deployed Cboard API to QA!!.'
   postman-test:
     docker:
-      - image: postman/newman
+      - image: postman/newman:6.1.3-alpine
     working_directory: ~/repo
     steps:
       - checkout
@@ -164,9 +153,6 @@ jobs:
           command: |
             newman run test/postman/cboard-api.postman_collection.json \
               --environment test/postman/cboard-qa.postman_environment.json \
-              --env-var "qa_inbox_url=$QA_INBOX_URL" \
-              --env-var "qa_inbox_token=$QA_INBOX_TOKEN" \
-              --env-var "qa_inbox_domain=$QA_INBOX_DOMAIN" \
               --reporters cli,junit \
               --reporter-junit-export ~/junit/newman-results.xml
       - store_test_results:
@@ -192,6 +178,8 @@ workflows:
             branches:
               only: master
       - deploy-qa:
+          # Only one QA deploy at a time.
+          serial-group: << pipeline.project.slug >>/deploy-qa
           requires:
             - image
           filters:
